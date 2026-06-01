@@ -22,32 +22,11 @@ source("CodeV2/Counterfactual/Functions/Analysis_Functions.R")
 
 #Vector of cities to put into table (must be saved on disk from Solve_All_Equilibria_Loop_allSpecs_PartialDereg.R)
 cities <- c(#Additional Superstars
-            "San Francisco-Oakland-Hayward, CA",
-            "Washington-Arlington-Alexandria, DC-VA-MD-WV", 
-            "Denver-Aurora-Lakewood, CO",
-            "Los Angeles-Long Beach-Anaheim, CA",
-            "New York-Newark-Jersey City, NY-NJ-PA",
-  
-  
-            #Non-Superstars
-            "Tampa-St. Petersburg-Clearwater, FL", 
-            "San Antonio-New Braunfels, TX",
-            "Rochester, NY",
-            "Tucson, AZ",
-            "St. Louis, MO-IL")
+            "San Francisco-Oakland-Hayward, CA")
 
-cityNames <- c("SanFrancisco", "Washington", "Denver", "LosAngeles", "NewYorkCity", "TampaBay", "SanAntonio", "Rochester", "Tucson", "St.Louis")
+cityNames <- c("SanFrancisco")
 
-Table_cityNames <- c("San Francisco", "", 
-                     "Washington", "", 
-                     "Denver", "", 
-                     "Los Angeles", "",
-                     "New York City", "",
-                     "Tampa Bay", "", 
-                     "San Antonio", "", 
-                     "Rochester" , "",
-                     "Tucson", "",
-                     "St.Louis", "") #City names for table
+Table_cityNames <- c("San Francisco", "") #City names for table
 
 SuperStar <- c(rep(c("Yes", ""), length(cityNames)/2), rep(c("No", ""), length(cityNames)/2))
 

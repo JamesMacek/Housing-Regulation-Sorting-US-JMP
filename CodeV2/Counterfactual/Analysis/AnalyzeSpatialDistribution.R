@@ -48,7 +48,7 @@ load(paste0("DataV2/Counterfactuals/Counterfactual_Output/FullDeregulation/", "E
             "_bySkill_", BASELINE_SPECIFICATION$bySkill_to_pass,
             "_pref_", BASELINE_SPECIFICATION$pref, ".RData"))
 Ct_Amenities <- Equilibrium_objects_output
-rm(Equilibrium_objects)
+rm(Equilibrium_objects_output)
 
 #Importing all files from Counterfactual_Output (Exogenous amenities)
 load(paste0("DataV2/Counterfactuals/Counterfactual_Output/FullDeregulation/", "Eq_Objects_FULL", 
@@ -57,7 +57,7 @@ load(paste0("DataV2/Counterfactuals/Counterfactual_Output/FullDeregulation/", "E
             "_bySkill_", BASELINE_SPECIFICATION$bySkill_to_pass,
             "_pref_", BASELINE_SPECIFICATION$pref, ".RData"))
 Ct_NoAmenities <- Equilibrium_objects_output
-rm(Equilibrium_objects)
+rm(Equilibrium_objects_output)
 
 
 

@@ -14,13 +14,13 @@ library(doParallel) #Parallelize for loops
 #within the donut-- outside of the exclusion buffer and within the inclusion buffer.
 
 #Registering doParallel
-ncores  <- min(detectCores() - 1, 6)
+ncores  <- min(detectCores() - 1, 9)
 
 #Setting up number of cores (we want to conserve ram as this program is reasonably ram intensive)
 registerDoParallel(ncores)
 
 #date created: October 4th, 2022
-#IMPORTING PARAMETERS
+#IMPORTING PARAMETERS TO CALCULATE DONUT INSTRUMENT
 source("CodeV2/Instrument/Parameters/Instrument_Parameters.R")
 
 
@@ -33,34 +33,41 @@ INCLUSION_BUFFER <- Inclusion_buffers_para #vector of buffers you want to try
 max_buffer <- max(INCLUSION_BUFFER)
 
 #Load data
-US_BLOCK <- st_read("DataV2/US_Data/Instrument/Slope_Extracted.shp") %>% select(State, County, Tract, BlockGroup, CBSA, Avg_Slope)
+US_BLOCK <- readRDS("DataV2/US_Data/Instrument/Slope_Extracted.RDS") %>% dplyr::select(State, County, Tract, BlockGroup, CBSA, 
+                                                                                       Avg_Slope, Avg_Elev, Sd_Elev) 
+
 
 #Merging with other donut variables
 
 #Destringing variables for merge
-US_BLOCK["State"] <- as.double(US_BLOCK$State)
-US_BLOCK["County"] <- as.double(US_BLOCK$County)
-US_BLOCK["Tract"] <- as.double(US_BLOCK$Tract)
-US_BLOCK["BlockGroup"] <- as.double(US_BLOCK$BlockGroup)
-US_BLOCK["CBSA"] <- as.double(US_BLOCK$CBSA)
+for (var in c("State", "County", "Tract", "BlockGroup")) {
+  US_BLOCK[var] <- as.double(US_BLOCK[[var]])
+}
 
 #___________!INSTRUMENT LIST!__________________________
-donut_instrument_list <- c("Avg_Slope") 
+donut_instrument_list <- c("Avg_Slope", "Avg_Elev", "Sd_Elev") #Note, create buffers for slope, mean elevation and standard deviation of elevation 
+##################################################################################################################################################
 
-US_BLOCK <- US_BLOCK %>% select(State, County, Tract, BlockGroup, CBSA, starts_with(donut_instrument_list))
+US_BLOCK <- US_BLOCK %>% dplyr::select(State, County, Tract, BlockGroup, CBSA, starts_with(donut_instrument_list))
 
+#Instantiate empty columns 
 for (varname in donut_instrument_list) {
-  for (s in 1:length(EXCLUSION_BUFFER)) {
+  for (s in 1:(length(EXCLUSION_BUFFER))) {
   
-    US_BLOCK[paste(paste("instrument", varname, sep = "_"), s, sep = "_spec_")] <- rep(NA, nrow(US_BLOCK))
-  
+    US_BLOCK[paste(paste("instrument", varname, sep = "_"), s, sep = "_spec_")] <-    rep(NA, nrow(US_BLOCK))
+    US_BLOCK[paste(paste("control", varname, sep = "_"), s, sep = "_spec_")] <-       rep(NA, nrow(US_BLOCK))
+    US_BLOCK[paste(paste("outer_control", varname, sep = "_"), s, sep = "_spec_")] <- rep(NA, nrow(US_BLOCK)) #for robustness 
+   
+    
   }
+  
+  US_BLOCK[paste("total_control", varname, sep = "_")] <- rep(NA, nrow(US_BLOCK)) 
 }
 
 US_BLOCK_APPENDED <- data.frame() #final output (appended dataset)
 
 #Check if data are in meters
-st_crs(US_BLOCK)$units #'m'
+print(paste0("Spatial units are in ", st_crs(US_BLOCK)$units)) #'m'
 
 
 #Loop over individual MSAs (start loop here)
@@ -74,11 +81,11 @@ US_BLOCK_LIST <- foreach(loop_MSA = 1:length(unique(US_BLOCK$CBSA)), .packages =
                       US_BLOCK_MSA_CENTROID <- st_centroid(US_BLOCK_MSA)
                       
                       #Constructing outer control buffer (as additional control) 
-                      Outer_polygon <- st_buffer(US_BLOCK_MSA, dist = max_buffer)
-                      Outer <- st_intersects(Outer_polygon, dist = US_BLOCK_MSA_CENTROID)
+                      Outer_polygon <- st_buffer(US_BLOCK_MSA, dist = max_buffer) #take entire buffer up to total control region
+                      Outer <-         st_intersects(Outer_polygon, dist = US_BLOCK_MSA_CENTROID) # Take total intersection
                       
                       #Start specification loop here for different donut constructions
-                      for (s in 1:(length(EXCLUSION_BUFFER) - 1) ) { #looping over all specifications + final control specification. Note, we do up to -1 because last donut not identified
+                      for (s in 1:(length(EXCLUSION_BUFFER)) ) { #looping over all specifications + ignore final control specification 
     
                           #Included and excluded polygons
                           Excluded_polygon <- st_buffer(US_BLOCK_MSA, dist = EXCLUSION_BUFFER[s]) #Buffer1 -- exclusion region
@@ -93,31 +100,40 @@ US_BLOCK_LIST <- foreach(loop_MSA = 1:length(unique(US_BLOCK$CBSA)), .packages =
                           #Loop over block groups in the data 
                           foreach(loop_row = 1:nrow(US_BLOCK_MSA)) %do% { #do not doParallel here, requires objects continuously updating in environment
                             
-                            #Take list of intersecting rows at current block group
+                            #Take list of intersecting rows at current block group within the MSA
                             included_row <- Included[[loop_row]] 
                             excluded_row <- Excluded[[loop_row]]
-                            outer_row <- Outer[[loop_row]]
+                            total_row <-    Outer[[loop_row]] #extract all block groups up to max_buffer distance 
                             
                             #Incides of outer control buffer (past included buffer of excluded instruments)
-                            outer_row <- outer_row[!outer_row %in% included_row]
+                            outer_row <- total_row[!(total_row %in% included_row)]
                             
                             #Indices of instruments past inner buffer
-                            included_row <- included_row[!included_row %in% excluded_row] #Delete intersection of included and excluded rows (including own row)
+                            included_row <- included_row[!included_row %in% excluded_row] 
+                            #Delete intersection of included and excluded rows (including own row)
+                        
+                            #Extracting dataframes of relevant neighbors
+                            neighbors <- US_BLOCK_MSA_CENTROID[US_BLOCK_MSA_CENTROID$row_index %in% included_row,]       # Inner control buffer
+                            excl_neighbors <- US_BLOCK_MSA_CENTROID[US_BLOCK_MSA_CENTROID$row_index %in% excluded_row,]  # Instrument buffer
+                            outer_neighbors <- US_BLOCK_MSA_CENTROID[US_BLOCK_MSA_CENTROID$row_index %in% outer_row,]    # Outer buffer
                             
-                         
+                            #If s == 1, record average variable up to max_buffer_dist
+                            if (s == 1) {
+                              total_neighbors <- rbind(neighbors, excl_neighbors, outer_neighbors)                         # Control for entire 10km buffer
+                            }
                             
                             #Take average of variables in list
-                            
-                            #Extracting dataframes of relevant neighbors
-                            neighbors <- US_BLOCK_MSA_CENTROID[US_BLOCK_MSA_CENTROID$row_index %in% included_row,]
-                            excl_neighbors <- US_BLOCK_MSA_CENTROID[US_BLOCK_MSA_CENTROID$row_index %in% excluded_row,]
-                            outer_neighbors <- US_BLOCK_MSA_CENTROID[US_BLOCK_MSA_CENTROID$row_index %in% outer_row,]
-                            
                             for (varname in donut_instrument_list) {
-                                US_BLOCK_MSA[[paste(paste("instrument", varname, sep = "_"), s, sep = "_spec_")]][loop_row] <- mean(neighbors[[varname]], na.rm = TRUE)
-                                US_BLOCK_MSA[[paste(paste("control", varname, sep = "_"), s, sep = "_spec_")]][loop_row] <- mean(excl_neighbors[[varname]], na.rm = TRUE) #inner control buffer
-                                US_BLOCK_MSA[[paste(paste("outer_control", varname, sep = "_"), s, sep = "_spec_")]][loop_row] <- mean(outer_neighbors[[varname]], na.rm = TRUE) #outer control buffer
-                            } #also-- this constructs something like a population-weighted average, which might explain why a direct buffer is irrelevant as an instrument
+                                US_BLOCK_MSA[[paste(paste("instrument", varname, sep = "_"), s, sep = "_spec_")]][loop_row] <-     mean(neighbors[[varname]], na.rm = TRUE)
+                                US_BLOCK_MSA[[paste(paste("control", varname, sep = "_"), s, sep = "_spec_")]][loop_row] <-        mean(excl_neighbors[[varname]], na.rm = TRUE)  #inner control buffer
+                                US_BLOCK_MSA[[paste(paste("outer_control", varname, sep = "_"), s, sep = "_spec_")]][loop_row] <-  mean(outer_neighbors[[varname]], na.rm = TRUE) #outer control buffer
+                                
+                                #Take total control only if s == 1
+                                if (s == 1) {
+                                  US_BLOCK_MSA[[paste("total_control", varname, sep = "_")]][loop_row] <-  mean(total_neighbors[[varname]], na.rm = TRUE) #control for entire buffer
+                                }
+                            } # This constructs something like a population-weighted average (block groups weighed evenly), 
+                              # which might explain why a direct buffer is irrelevant as an instrument
                             
                             
                           } #NaNs that appear from this procedure must come from MSA's with no neighbors. End loop over rows
@@ -132,9 +148,11 @@ US_BLOCK_APPENDED <- bind_rows(US_BLOCK_LIST)
 rm(US_BLOCK_LIST)
 
 #Saving to stata format
-US_BLOCK_APPENDED <- US_BLOCK_APPENDED %>% dplyr::select(starts_with(c("instrument", "control", "outer", "Avg", "Max", "State", "County",
-                                                                       "Tract", "BlockGroup", "CBSA"))) %>% st_drop_geometry()
+US_BLOCK_APPENDED <- US_BLOCK_APPENDED %>% dplyr::select(starts_with(c("State", "County", "Tract", "BlockGroup", "CBSA", 
+                                                                       "instrument", "control", "outer", "total", "Avg", "Sd", "Max"))) %>% 
+                                           st_drop_geometry()
 
 #outputting to STATA.
 write_dta(US_BLOCK_APPENDED, "Datav2/US_Data/Instrument/Instrument_constructed.dta")
+stopImplicitCluster()
 rm(list = ls())

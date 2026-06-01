@@ -29,14 +29,14 @@ global dist_cutoff = 35
 local replace replace
 
 *_______OLS___________________
-acreg log_Amenity log_Average_Income Average_slope_control Avg_Slope Outer_slope_control `control_set_1' if !missing(instrument_Avg_Slope_spec_`Pref_spec'), spatial latitude(Lat) longitude(Lon) dist($dist_cutoff) pfe1(eCBSA_NAME) bartlett correctr2  
+acreg log_Amenity log_Average_Income Average_Slope_control Avg_Slope  `control_set_1' if !missing(instrument_Avg_Slope_spec_`Pref_spec'), spatial latitude(Lat) longitude(Lon) dist($dist_cutoff) pfe1(eCBSA_NAME) bartlett correctr2  
 outreg2 using "DataV2/US_Data/Instrument/FullIVBartlettCluster", `replace' tex(pretty) label nocon dec(4) nor2 ///
 addtext(Specification, OLS, Donut, ., Base Controls, No, Amen/Topo Controls, No, Density Control, No, FStat Bart c $dist_cutoff km, .) drop(`control_set_1')
 local replace 
 
 *_______CONTROL SET 1:________
 *Main spec
-acreg log_Amenity Average_slope_control Avg_Slope Outer_slope_control `control_set_1' (log_Average_Income = instrument_Avg_Slope_spec_`Pref_spec'), spatial latitude(Lat) longitude(Lon) dist($dist_cutoff) pfe1(eCBSA_NAME) bartlett correctr2
+acreg log_Amenity Average_Slope_control Avg_Slope  `control_set_1' (log_Average_Income = instrument_Avg_Slope_spec_`Pref_spec'), spatial latitude(Lat) longitude(Lon) dist($dist_cutoff) pfe1(eCBSA_NAME) bartlett correctr2
 local KP = round(`e(widstat)', 0.01)
 local KP = string(`KP', "%4.1f")
 outreg2 using "DataV2/US_Data/Instrument/FullIVBartlettCluster", `replace' tex(pretty) label nocon dec(4) nor2 ///
@@ -45,7 +45,7 @@ local replace
 
 *_______CONTROL SET 2:________
 *Main spec
-acreg log_Amenity Average_slope_control Avg_Slope Outer_slope_control `control_set_2' (log_Average_Income = instrument_Avg_Slope_spec_`Pref_spec'), spatial latitude(Lat) longitude(Lon) dist($dist_cutoff) pfe1(eCBSA_NAME) bartlett correctr2
+acreg log_Amenity Average_Slope_control Avg_Slope  `control_set_2' (log_Average_Income = instrument_Avg_Slope_spec_`Pref_spec'), spatial latitude(Lat) longitude(Lon) dist($dist_cutoff) pfe1(eCBSA_NAME) bartlett correctr2
 local KP = round(`e(widstat)', 0.01)
 local KP = string(`KP', "%4.1f")
 outreg2 using "DataV2/US_Data/Instrument/FullIVBartlettCluster", `replace' tex(pretty) label nocon dec(4) nor2 ///
@@ -54,7 +54,7 @@ local replace
 
 *______CONTROL SET 3:____________
 *Coefficient virtually identical as last.
-acreg log_Amenity Average_slope_control Avg_Slope Outer_slope_control `control_set_3' (log_Average_Income = instrument_Avg_Slope_spec_`Pref_spec'), spatial latitude(Lat) longitude(Lon) dist($dist_cutoff) pfe1(eCBSA_NAME) bartlett correctr2
+acreg log_Amenity Average_Slope_control Avg_Slope  `control_set_3' (log_Average_Income = instrument_Avg_Slope_spec_`Pref_spec'), spatial latitude(Lat) longitude(Lon) dist($dist_cutoff) pfe1(eCBSA_NAME) bartlett correctr2
 local KP = round(`e(widstat)', 0.01)
 local KP = string(`KP', "%4.1f")
 outreg2 using "DataV2/US_Data/Instrument/FullIVBartlettCluster", `replace' tex(pretty) label nocon dec(4) nor2 ///
@@ -62,7 +62,7 @@ addtext(Specification, IV, Donut, `instrumentString', Base Controls, Yes, Amen/T
 local replace
 
 *______CONTROL SET 4:____________
-acreg log_Amenity Average_slope_control Avg_Slope Outer_slope_control `control_set_4' (log_Average_Income = instrument_Avg_Slope_spec_`Pref_spec'), spatial latitude(Lat) longitude(Lon) dist($dist_cutoff) pfe1(eCBSA_NAME) bartlett correctr2
+acreg log_Amenity Average_Slope_control Avg_Slope  `control_set_4' (log_Average_Income = instrument_Avg_Slope_spec_`Pref_spec'), spatial latitude(Lat) longitude(Lon) dist($dist_cutoff) pfe1(eCBSA_NAME) bartlett correctr2
 local KP = round(`e(widstat)', 0.01)
 local KP = string(`KP', "%4.1f")
 outreg2 using "DataV2/US_Data/Instrument/FullIVBartlettCluster", `replace' tex(pretty) label nocon dec(4) nor2 ///
@@ -74,38 +74,32 @@ local replace
 *PART2: Robustness to alternative definitions of cutoff at baseline specification
 *FOR OUTPUT, ROBUSTNESS TO DIFFERENT DONUTS AT MAIN CONTROLS
 local replace replace
-forvalues i = 1/7 { 
+forvalues i = 1/5 { 
 	
-  	if `i' == 1 {
-		local donutString "0.2-1km"
+  	 
+	if `i' == 1 {
+		local donutString "1-2km"
 	}
 	if `i' == 2 {
-		local donutString "0.5-1km"
+		local donutString "2-4km"
 	}
 	if `i' == 3 {
-		local donutString "0.75-1.25km"
+		local donutString "5-10km"
 	}
 	if `i' == 4 {
-		local donutString "1-1.5km"
+		local donutString "10-16km"
 	}
 	if `i' == 5 {
-		local donutString "1.5-3km"
-	}
-	if `i' == 6 {
-		local donutString "3-6km"
-	}
-	if `i' == 7 {
-		local donutString "6-8km"
+		local donutString "16-25km"
 	}
 	
 	
 	*__________Replacing slopes for this donut________________
-	replace Average_slope_control = control_Avg_Slope_spec_`i'
-	replace Outer_slope_control = outer_control_Avg_Slope_spec_`i'
+	replace Average_Slope_control = control_Avg_Slope_spec_`i'
 	*_________________________________________________________
 	
 	
-	acreg log_Amenity Average_slope_control Avg_Slope Outer_slope_control `baseline_controls' (log_Average_Income = instrument_Avg_Slope_spec_`i'), spatial latitude(Lat) longitude(Lon) dist($dist_cutoff) pfe1(eCBSA_NAME) bartlett correctr2
+	acreg log_Amenity Average_Slope_control Avg_Slope  `baseline_controls' (log_Average_Income = instrument_Avg_Slope_spec_`i'), spatial latitude(Lat) longitude(Lon) dist($dist_cutoff) pfe1(eCBSA_NAME) bartlett correctr2
 	
 	local KP = round(`e(widstat)', 0.1)
 	local KP = string(`KP', "%4.1f")
@@ -113,15 +107,14 @@ forvalues i = 1/7 {
 	outreg2 using "DataV2/US_Data/Instrument/FullIVBartlettClusterRobust", `replace' tex(pretty) label nocon dec(4) nor2 ///
 addtext(Specification, IV, Donut, `donutString', Base Controls, `baseControls_indicator', Amen/Topo Controls, `AmenTopo_Controls_indicator', Density Control, `DensityControl_indicator', FStat Bart c $dist_cutoff km, `KP') drop(`baseline_controls')
 	
-	if `i' != 7 {
+	if `i' != 5 {
 		local replace
 	}
 }
 
 
 *Replacing average slope control back to baseline specification
-replace Average_slope_control = control_Avg_Slope_spec_`Pref_spec'
-replace Outer_slope_control = outer_control_Avg_Slope_spec_`Pref_spec'
+replace Average_Slope_control = control_Avg_Slope_spec_`Pref_spec'
 
 
 *SPLITTING UP ESTIMATION BY INCOME GROUP (final specification will be using Bartlett kernels)_____________________________________
@@ -129,7 +122,7 @@ replace Outer_slope_control = outer_control_Avg_Slope_spec_`Pref_spec'
 local replace replace
 
 foreach t in l m h {
-	acreg log_Amenity_`t'type Average_slope_control Avg_Slope Outer_slope_control `baseline_controls' (log_Average_Income = instrument_Avg_Slope_spec_`Pref_spec'), spatial latitude(Lat) longitude(Lon) dist($dist_cutoff) pfe1(eCBSA_NAME) bartlett correctr2
+	acreg log_Amenity_`t'type Average_Slope_control Avg_Slope  `baseline_controls' (log_Average_Income = instrument_Avg_Slope_spec_`Pref_spec'), spatial latitude(Lat) longitude(Lon) dist($dist_cutoff) pfe1(eCBSA_NAME) bartlett correctr2
 	
 	local KP = round(`e(widstat)', 0.1)
 	local KP = string(`KP', "%4.1f")

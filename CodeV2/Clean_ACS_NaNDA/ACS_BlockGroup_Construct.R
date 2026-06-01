@@ -54,7 +54,10 @@ US_BLOCK <- US_BLOCK %>% group_by(CBSA) %>% mutate(City_housing_density = sum(U7
 US_BLOCK <- US_BLOCK %>% group_by(CBSA) %>% mutate(City_housing_pop = sum(U7G001, na.rm = TRUE))
 
 #Matching city productivity (via mincer regression in ) 
-prod <- read_dta("DataV2/US_Data/Output/CityProd_individual.dta") %>% select(CBSA, PooledWage)
+prod <- read_dta("DataV2/US_Data/Output/CityProd_individual.dta") %>%
+  select(CBSA, PooledWage,
+         starts_with("Var_LogWage_"),
+         starts_with("AvgSkill_"))
 US_BLOCK <- left_join(US_BLOCK, prod, by = c("CBSA"))
 
 
@@ -136,11 +139,28 @@ US_BLOCK <- US_BLOCK %>% group_by(CBSA) %>% mutate(demeaned_avg_travel_time = av
 
 
 #Regulated housing share (note this does not capture a notion of stringency)
+US_BLOCK <- US_BLOCK %>% group_by(CBSA) %>% mutate(ACS_regulated_housing_share = (AMU5E003 + AMU5E004 + AMU5E005 + AMU5E006 +
+                                                                                         AMU5E014 + AMU5E015 + AMU5E016 + AMU5E017)/AMU5E001)
 US_BLOCK <- US_BLOCK %>% group_by(CBSA) %>% mutate(demeaned_regulated_housing_share = (AMU5E003 + AMU5E004 + AMU5E005 + AMU5E006 +
-                                                                                       AMU5E014 + AMU5E015 + AMU5E016 + AMU5E017)/AMU5E001 - 
+                                                                                       AMU5E014 + AMU5E015 + AMU5E016 + AMU5E017)/AMU5E001 -
                                                                                        mean((AMU5E003 + AMU5E004 + AMU5E005 + AMU5E006 +
                                                                                                AMU5E014 + AMU5E015 + AMU5E016 + AMU5E017)/AMU5E001, na.rm = TRUE))
 
+
+# Average age from B01001 Sex by Age (2016-2020 ACS, NHGIS code: AMPK)
+# 23 brackets identical for male (AMPKE003-025) and female (AMPKE027-049).
+# Midpoint of each bracket; 85+ conventionally assigned 90.
+age_midpoints <- c(2.5, 7, 12, 16, 18.5, 20, 21, 23, 27, 32, 37, 42, 47, 52, 57, 60.5, 63, 65.5, 68, 72, 77, 82, 90)
+
+age_wtsum <- rep(0, nrow(US_BLOCK))
+for (k in seq_along(age_midpoints)) {
+  m_var <- sprintf("AMPKE%03d", k + 2)   # AMPKE003 ... AMPKE025  (male)
+  f_var <- sprintf("AMPKE%03d", k + 26)  # AMPKE027 ... AMPKE049  (female)
+  age_wtsum <- age_wtsum + age_midpoints[k] * (US_BLOCK[[m_var]] + US_BLOCK[[f_var]])
+}
+US_BLOCK["avg_age"] <- age_wtsum / US_BLOCK$AMPKE001
+US_BLOCK <- US_BLOCK %>% group_by(CBSA) %>% mutate(demeaned_avg_age = avg_age - mean(avg_age, na.rm = TRUE))
+rm(age_wtsum)
 
 
 #Centiles of CBSAs in terms of median-of-median house prices + other variables
@@ -151,10 +171,11 @@ quantile_CBSA_wage <- quantile(US_CBSA_2010_c$PooledWage, probs = seq(0, 1, 0.00
 
 US_BLOCK <- st_set_geometry(US_BLOCK, US_BLOCK$geometry) #for some reason geometries were dropped before, resetting
 US_BLOCK <- select(US_BLOCK, contains(c("State", "County", "Tract", "BlockGroup", "CBSA", "CBSA_NAME", "NAME", "LAND_AREA",
-                                        "rank", "density", "pop", "Income", "demeaned", "PooledWage", "geometry")))
+                                        "rank", "density", "pop", "Income", "demeaned", "PooledWage", "CollegeWage",
+                                        "Var_LogWage", "AvgSkill", "regulated", "geometry")))
 
 #__________________________2008-2012 ACS HISTORICAL VARIABLES___________________________________________________
-#Doing the same procedure for historical variables to aid in structural estimation. 
+#Doing the same procedure for historical variables to aid in structural estimation/validation of the facts
 
 
 #Joining all NHGIS Data (ACS 2008-2012)
@@ -195,6 +216,15 @@ US_BLOCK_hist <- US_BLOCK_hist %>% select(-GEOID_2020)
 US_BLOCK <- left_join(US_BLOCK, US_BLOCK_hist, by = c("State", "County", "Tract", "BlockGroup"))
 rm(US_BLOCK_hist)
 
+#Matching historical city productivity measures (wages, skill, variance of log wages)
+prod_hist <- read_dta("DataV2/US_Data/Output/CityProd_individual_historical.dta") %>%
+  select(CBSA, PooledWage, CollegeWage, NoCollegeWage,
+         starts_with("Var_LogWage_"),
+         starts_with("AvgSkill_")) %>%
+  rename_with(~ paste0(.x, "_hist"), -CBSA)
+US_BLOCK <- left_join(US_BLOCK, prod_hist, by = "CBSA")
+rm(prod_hist)
+
 #________________________________________
 #Finally, commence variable construction:
 
@@ -205,6 +235,9 @@ US_BLOCK <- US_BLOCK %>% group_by(CBSA) %>% mutate(demeaned_log_Income_hist = lo
 #Housing density
 US_BLOCK["Housing_density_hist"] <- US_BLOCK$IFC001/US_BLOCK$LAND_AREA #Housing unit density
 US_BLOCK <- US_BLOCK %>% group_by(CBSA) %>% mutate(demeaned_Housing_density_hist = Housing_density_hist/mean(Housing_density_hist))
+
+#Include 2010 Ranking of housing density 
+US_BLOCK <- US_BLOCK %>% group_by(CBSA) %>% mutate(rank_density_CBSA_hist = order(order(Housing_density_hist, decreasing = FALSE))/(max(order(order(Housing_density_hist, decreasing = FALSE)))+1))
 
 #Census white share
 US_BLOCK <- US_BLOCK %>% group_by(CBSA) %>% mutate(demeaned_white_share_hist = QYJE002/QYJE001 - mean(QYJE003/QYJE001, na.rm = TRUE))
@@ -231,6 +264,10 @@ US_BLOCK <- US_BLOCK %>% group_by(CBSA) %>% mutate(demeaned_public_transport_sha
 #i.e. bus share of public transport 
 US_BLOCK <- US_BLOCK %>% group_by(CBSA) %>% mutate(demeaned_bus_share_hist = (QTFE011)/QTFE001 -
                                                      mean((QTFE011)/QTFE001, na.rm = TRUE))
+
+#ACS historical regulated housing unit share
+
+
 #Average travel time
 
 for (i in 2:13) {
@@ -256,11 +293,38 @@ US_BLOCK["avg_travel_time_hist"] <- 2.5*US_BLOCK$Travel_time_share2 + 7.5*US_BLO
 
 US_BLOCK <- US_BLOCK %>% group_by(CBSA) %>% mutate(demeaned_avg_travel_time_hist = avg_travel_time_hist - mean(avg_travel_time_hist, na.rm = TRUE))
 
+#Regulated housing share -- historical (2008-2012 ACS, NHGIS table QYZ = B25032: Tenure by Units in Structure)
+#Mirrors the contemporary regulated_housingUnit_share which uses AMU5E (same B25032 table, 2016-2020 ACS).
+#"Regulated" = occupied units in 1-detached, 1-attached, 2-unit, and 3-4 unit structures (owner + renter).
+#Raw (un-demeaned) share is kept so Merge_stringency.R can multiply by LandValueDensity_hist and UnitDensityRestriction.
+US_BLOCK <- US_BLOCK %>%
+  mutate(ACS_regulated_housing_share_hist = (QYZE003 + QYZE004 + QYZE005 + QYZE006 +
+                                              QYZE014 + QYZE015 + QYZE016 + QYZE017) / QYZE001)
+
+US_BLOCK <- US_BLOCK %>% group_by(CBSA) %>%
+  mutate(demeaned_regulated_housing_share_hist = ACS_regulated_housing_share_hist -
+                                                  mean(ACS_regulated_housing_share_hist, na.rm = TRUE))
+
+
+# Historical average age from B01001 Sex by Age (2008-2012 ACS, NHGIS code: QSE)
+# Identical bracket structure to contemporary; reuses age_midpoints defined above.
+# Note: QSEE counts are weighted means post-crosswalk harmonisation to 2020 geography,
+# so the resulting ratio (weighted-sum / total) remains a valid average age estimate.
+age_wtsum_hist <- rep(0, nrow(US_BLOCK))
+for (k in seq_along(age_midpoints)) {
+  m_var <- sprintf("QSEE%03d", k + 2)   # QSEE003 ... QSEE025  (male)
+  f_var <- sprintf("QSEE%03d", k + 26)  # QSEE027 ... QSEE049  (female)
+  age_wtsum_hist <- age_wtsum_hist + age_midpoints[k] * (US_BLOCK[[m_var]] + US_BLOCK[[f_var]])
+}
+US_BLOCK["avg_age_hist"] <- age_wtsum_hist / US_BLOCK$QSEE001
+US_BLOCK <- US_BLOCK %>% group_by(CBSA) %>% mutate(demeaned_avg_age_hist = avg_age_hist - mean(avg_age_hist, na.rm = TRUE))
+rm(age_wtsum_hist, age_midpoints)
 
 
 #Selecting variables we want
 US_BLOCK <- select(US_BLOCK, contains(c("State", "County", "Tract", "BlockGroup", "CBSA", "CBSA_NAME", "NAME", "LAND_AREA",
-                                        "rank", "density", "pop", "Income", "demeaned", "PooledWage", "geometry")))
+                                        "rank", "density", "pop", "Income", "demeaned", "PooledWage", "CollegeWage",
+                                        "Var_LogWage", "AvgSkill", "regulated", "geometry")))
 
 
 

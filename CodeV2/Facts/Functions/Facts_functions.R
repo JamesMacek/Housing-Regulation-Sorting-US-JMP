@@ -1,10 +1,10 @@
 #File contains some useful functions to construct the facts.
 
 
-#Create custom estimation and plotting functions using mgcv package 
+#Create custom .estimateimation and plotting functions using mgcv package 
 #(generalized partially additive model). This is to deal with nonparametrics.
 
-#Estimates given formula, returns GGPlot object. Requires mgcv, gratia, patchwork loaded
+#.estimateimates given formula, returns GGPlot object. Requires mgcv, gratia, patchwork loaded
 flexibleEstimation <- function(Dataframe_list,              #Pass named list with two dataframes -- a "Superstar" and "Non-Superstar" sample (by name)
                                formula,                     #GAM formula you want to pass to the object, must include 
                                smooth_N = 1000,             #Default smoothing for plotting 
@@ -49,21 +49,21 @@ flexibleEstimation <- function(Dataframe_list,              #Pass named list wit
   
   
   
-  #Smoothing with point estimates for plot. Note: smooth_estimates automatically takes flexible rank_density_CBSA term.
+  #Smoothing with point .estimateimates for plot. Note: smooth_.estimateimates automatically takes flexible rank_density_CBSA term.
   for (sample in c("Superstar", "nonSuperstar")) {
    RegObjects[[paste0(sample, "_smooth")]] <- gratia::smooth_estimates(object = RegObjects[[paste0(sample, "_reg")]], 
                                                                        n = smooth_N) %>% add_confint()
   }
   
-  #If intercept difference, allow estimates to vary by specified variable
+  #If intercept difference, allow .estimateimates to vary by specified variable
   if (interceptDifference != FALSE) {
-    RegObjects[["Superstar_smooth"]]$lower_ci <- RegObjects[["Superstar_smooth"]]$lower_ci + mean(Dataframe_list[["Superstar"]][[interceptDifference]], na.rm = TRUE) - 
+    RegObjects[["Superstar_smooth"]]$.lower_ci <- RegObjects[["Superstar_smooth"]]$.lower_ci + mean(Dataframe_list[["Superstar"]][[interceptDifference]], na.rm = TRUE) - 
                                                                                              mean(Dataframe_list[["nonSuperstar"]][[interceptDifference]], na.rm = TRUE) #add differences in intercept
     
-    RegObjects[["Superstar_smooth"]]$upper_ci <- RegObjects[["Superstar_smooth"]]$upper_ci + mean(Dataframe_list[["Superstar"]][[interceptDifference]], na.rm = TRUE) - 
+    RegObjects[["Superstar_smooth"]]$.upper_ci <- RegObjects[["Superstar_smooth"]]$.upper_ci + mean(Dataframe_list[["Superstar"]][[interceptDifference]], na.rm = TRUE) - 
                                                                                              mean(Dataframe_list[["nonSuperstar"]][[interceptDifference]], na.rm = TRUE) 
     
-    RegObjects[["Superstar_smooth"]]$est <- RegObjects[["Superstar_smooth"]]$est + mean(Dataframe_list[["Superstar"]][[interceptDifference]], na.rm = TRUE) - 
+    RegObjects[["Superstar_smooth"]]$.estimate <- RegObjects[["Superstar_smooth"]]$.estimate + mean(Dataframe_list[["Superstar"]][[interceptDifference]], na.rm = TRUE) - 
                                                                                    mean(Dataframe_list[["nonSuperstar"]][[interceptDifference]], na.rm = TRUE) #add differences in intercept
   }
   
@@ -72,19 +72,19 @@ flexibleEstimation <- function(Dataframe_list,              #Pass named list wit
     
     if (density_quantiles == TRUE) {
       ReturnPlot <-  ggplot() +
-                          geom_ribbon(data = RegObjects[["Superstar_smooth"]], aes(ymin = lower_ci, ymax = upper_ci, x = rank_density_CBSA), alpha = 0.2) +
-                          geom_line(data =  RegObjects[["Superstar_smooth"]], aes(x = rank_density_CBSA, y = est, color = SampleNames[["Superstar"]])) + 
-                          geom_ribbon(data = RegObjects[["nonSuperstar_smooth"]], aes(ymin = lower_ci, ymax = upper_ci, x = rank_density_CBSA), alpha = 0.2) +
-                          geom_line(data = RegObjects[["nonSuperstar_smooth"]], aes(x = rank_density_CBSA, y = est, color = SampleNames[["nonSuperstar"]])) + 
+                          geom_ribbon(data = RegObjects[["Superstar_smooth"]], aes(ymin = .lower_ci, ymax = .upper_ci, x = rank_density_CBSA), alpha = 0.2) +
+                          geom_line(data =  RegObjects[["Superstar_smooth"]], aes(x = rank_density_CBSA, y = .estimate, color = SampleNames[["Superstar"]])) + 
+                          geom_ribbon(data = RegObjects[["nonSuperstar_smooth"]], aes(ymin = .lower_ci, ymax = .upper_ci, x = rank_density_CBSA), alpha = 0.2) +
+                          geom_line(data = RegObjects[["nonSuperstar_smooth"]], aes(x = rank_density_CBSA, y = .estimate, color = SampleNames[["nonSuperstar"]])) + 
                           scale_colour_manual(name="Sample", values = c("blue","red")) #Change colors here
   
       
     }else{ #else, regress on log density quantiles
       ReturnPlot <-  ggplot() +
-                         geom_ribbon(data = RegObjects[["Superstar_smooth"]], aes(ymin = lower_ci, ymax = upper_ci, x = demeaned_log_Housing_density), alpha = 0.2) +
-                         geom_line(data =  RegObjects[["Superstar_smooth"]], aes(x = demeaned_log_Housing_density, y = est, color = SampleNames[["Superstar"]])) + 
-                         geom_ribbon(data = RegObjects[["nonSuperstar_smooth"]], aes(ymin = lower_ci, ymax = upper_ci, x = demeaned_log_Housing_density), alpha = 0.2) +
-                         geom_line(data = RegObjects[["nonSuperstar_smooth"]], aes(x = demeaned_log_Housing_density, y = est, color = SampleNames[["nonSuperstar"]])) + 
+                         geom_ribbon(data = RegObjects[["Superstar_smooth"]], aes(ymin = .lower_ci, ymax = .upper_ci, x = demeaned_log_Housing_density), alpha = 0.2) +
+                         geom_line(data =  RegObjects[["Superstar_smooth"]], aes(x = demeaned_log_Housing_density, y = .estimate, color = SampleNames[["Superstar"]])) + 
+                         geom_ribbon(data = RegObjects[["nonSuperstar_smooth"]], aes(ymin = .lower_ci, ymax = .upper_ci, x = demeaned_log_Housing_density), alpha = 0.2) +
+                         geom_line(data = RegObjects[["nonSuperstar_smooth"]], aes(x = demeaned_log_Housing_density, y = .estimate, color = SampleNames[["nonSuperstar"]])) + 
                          scale_colour_manual(name="Sample", values = c("blue","red")) #Change colors here
     }
 
@@ -92,10 +92,10 @@ flexibleEstimation <- function(Dataframe_list,              #Pass named list wit
   
   if (CBD == TRUE) {
     ReturnPlot <-  ggplot() +
-                      geom_ribbon(data = RegObjects[["Superstar_smooth"]], aes(ymin = lower_ci, ymax = upper_ci, x = rank_inv_D2CBD), alpha = 0.2) +
-                      geom_line(data =  RegObjects[["Superstar_smooth"]], aes(x = rank_inv_D2CBD, y = est, color = SampleNames[["Superstar"]])) + 
-                      geom_ribbon(data = RegObjects[["nonSuperstar_smooth"]], aes(ymin = lower_ci, ymax = upper_ci, x = rank_inv_D2CBD), alpha = 0.2) +
-                      geom_line(data = RegObjects[["nonSuperstar_smooth"]], aes(x = rank_inv_D2CBD, y = est, color = SampleNames[["nonSuperstar"]])) + 
+                      geom_ribbon(data = RegObjects[["Superstar_smooth"]], aes(ymin = .lower_ci, ymax = .upper_ci, x = rank_inv_D2CBD), alpha = 0.2) +
+                      geom_line(data =  RegObjects[["Superstar_smooth"]], aes(x = rank_inv_D2CBD, y = .estimate, color = SampleNames[["Superstar"]])) + 
+                      geom_ribbon(data = RegObjects[["nonSuperstar_smooth"]], aes(ymin = .lower_ci, ymax = .upper_ci, x = rank_inv_D2CBD), alpha = 0.2) +
+                      geom_line(data = RegObjects[["nonSuperstar_smooth"]], aes(x = rank_inv_D2CBD, y = .estimate, color = SampleNames[["nonSuperstar"]])) + 
                       scale_colour_manual(name="Sample", values = c("blue","red")) #Change colors here
     
     

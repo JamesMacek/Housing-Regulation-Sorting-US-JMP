@@ -104,7 +104,7 @@ drop _merge
 merge m:1 CBSA multyear using "DataV2/US_Data/Output/price_to_rent_by_city.dta"
 drop _merge
 
-*Adjust yearly payment as owner cost of housing (to net of saving effects)
+*Adjust yearly payment as owner cost of housing (to net of saving effects -- user cost nationally)
 gen yrlymortgagepayment = valueh/price_to_rent_national
 
 *Removing pro-bono rents

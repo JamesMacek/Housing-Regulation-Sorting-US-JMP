@@ -1,4 +1,7 @@
-#Summary statistics for key empirical measures of stringency.
+###############################################################################
+# Summary statistics for key empirical measures of regulatory stringency that
+# are going in the appendix. 
+###############################################################################
 
 #Libraries
 library(haven)
@@ -47,9 +50,9 @@ colnames(US_BLOCK) <- changeColnames
 
 #Creating aggregate value to put into column
 US_BLOCK <- rbind(US_BLOCK, 
-                        mutate(select(US_BLOCK, -contains("SuperStar")), `SuperStar city` = "Aggregate") )
+                        mutate(select(US_BLOCK, -contains("SuperStar")), `SuperStar city` = "Aggregate") ) #merge with copied dataset 
 
-
+US_BLOCK$`Superstar?`[US_BLOCK$`SuperStar city` == "Aggregate"] <- "Aggregate"
 #_______________________________________________________________________________
 #Creating tables.
 #_______________________________________________________________________________

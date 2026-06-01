@@ -2,14 +2,16 @@
 #Calling parameters from the calibrate module
 source("CodeV2/Calibrate/Parameters/GlobalParameters.R")
 
-#Adding more parameters
-Omega <- c(0.135, 0.135, 0.285, 0.285, 0.285, 0.3, 0.3) #Preferred specification from Full_IV_clusterBartlett.do 
-
-#Alternative specifications based on different binning strategy (differences in coeff. are much more apparent)
-#Omega <- c(0.135, 0.135, 0.25, 0.25, 0.25, 0.38, 0.38) #almost identical predictions!
+#Omega, amenity value of income 
+Omega <- c(0.21, 0.21, 0.23, 0.23, 0.43, 0.43, 0.43) #Preferred specification from Full_IV_clusterBartlett.do; wN_elast = 6
 
 #Standard agglomeration elasticity
-Agglomeration_elast <- 0.05 #elasticity of city wages to population
+Agglomeration_elast <- 0.05 
+#elasticity of city wages to population
+
+DistateDensity_elast <- 0
+# Elasticity of amenities to local residential population: BASELINE, set to 0 for results in paper, can consider other values ( -0.05 as in Parkhomenko ).
+# Or larger values reflecting estimates in Gyourko and Mculloch (2024)
 
 #Diamond (2016) pairwise implied agglomeration elasticities by skill (NOTE: pairwise elasticities rely on assumptions about sigma)
 #See Fagelbaum and Gaubert (2020) for transformation

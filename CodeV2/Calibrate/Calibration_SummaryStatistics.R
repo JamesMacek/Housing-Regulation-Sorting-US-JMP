@@ -58,9 +58,13 @@ changeColnames <- c("MSA", "Superstar?",
 
 colnames(calibrated_dta) <- changeColnames
 
+
+
 #Creating new appended dataframe without superstar grouping
 hecalibrated_dta <- rbind(calibrated_dta, 
                         mutate(select(calibrated_dta, -contains("SuperStar")), `SuperStar city` = "Aggregate") )
+
+hecalibrated_dta$`Superstar?`[hecalibrated_dta$`SuperStar city` == "Aggregate"] <- "Aggregate"
 
 #_______________________________________________________________________________
 #Creating tables.
@@ -77,3 +81,4 @@ hecalibrated_dta <- rbind(calibrated_dta,
              digits = 2,
              fit.page = "0.9\\textwidth",) #specify wide format for this group
 
+rm(list = ls())

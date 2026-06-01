@@ -1,6 +1,6 @@
 
 #function wrapper 
-solveEquilibrium <- function() {
+solveEquilibrium <- function(max_iter = 2000) {
 
 #Date created: Feb 5th, 2023
 
@@ -133,6 +133,10 @@ rm(EquilibriumType_vec)
   #Incomes
   Equilibrium_objects[["Avg_income"]] <- getAvgIncome(Eq_objects = Equilibrium_objects)
   
+  #Nhood populations
+  Equilibrium_objects[["Nhood_pop"]] <- getNhoodPopulation(Eq_objects = Equilibrium_objects)
+  
+  
   #Amenities 
   for (skill in skillVector) {
     if (EquilibriumType$bySkill == FALSE) {
@@ -255,11 +259,15 @@ rm(EquilibriumType_vec)
       Equilibrium_objects[["Population_zone"]][[skill]][[zone]] <- Equilibrium_objects[["Population"]][[skill]]*Equilibrium_objects[["fr_zone"]][[skill]][[zone]]
     }
   }
+  
+  #Neighborhood populations
     
   
   #Exogenous amenities, invert amenity function
   for (skill in skillVector) {
-    Equilibrium_objects[["exogenous_Amenity"]][[skill]] <- Equilibrium_objects[["Amenity"]][[skill]]/( Equilibrium_objects$Avg_income^( matrix(Omega, nrow = nrow(Master), ncol = 7, byrow = TRUE)) )
+    Equilibrium_objects[["exogenous_Amenity"]][[skill]] <- 
+      Equilibrium_objects[["Amenity"]][[skill]]/( (Equilibrium_objects$Avg_income^( matrix(Omega, nrow = nrow(Master), ncol = 7, byrow = TRUE)))*
+                                                  (Equilibrium_objects$Nhood_pop^( matrix(DistateDensity_elast, nrow = nrow(Master), ncol = 7, byrow = TRUE))) )
   }
   
   
@@ -303,14 +311,14 @@ rm(EquilibriumType_vec)
   #____ Adjustment speeds that work (trial and error) __________________________
   
     #baseline...
-    adjustment_speed_Mobility <- 0.25
-    adjustment_speed_SpendShares <- 0.05
+    adjustment_speed_Mobility <- 0.15
+    adjustment_speed_SpendShares <- 0.075
     
     #Else, slower models...
     if ( (EquilibriumType$bySkill == TRUE & EquilibriumType$EndogenousAmenities == TRUE) |
           EquilibriumType$Partial_Dereg == TRUE)  {
-      adjustment_speed_Mobility <- 0.15
-      adjustment_speed_SpendShares <- 0.05
+      adjustment_speed_Mobility <- 0.08
+      adjustment_speed_SpendShares <- 0.04
    }
  
   
@@ -331,14 +339,16 @@ rm(EquilibriumType_vec)
   
     eq_error_tol_Mobility <- 5  #Equilibrium error tolerances of 5 households
     error_Mobility <- eq_error_tol_Mobility + 1 #initial error to start loop
+
     
+
     #START WHILE LOOP HERE....
-    
-    while (error_Mobility > eq_error_tol_Mobility | error_Spendshare > eq_error_tol_Spendshares) {
+
+    while ((error_Mobility > eq_error_tol_Mobility | error_Spendshare > eq_error_tol_Spendshares) & iter <= max_iter) {
           
       #PART 0.25: Get City populations at this iteration.
-        Equilibrium_objects[["City_Population"]] <- getCityPopulations_byType(Equilibrium_objects)
-        Equilibrium_objects[["Total_City_Population"]] <- getTotalCityPopulations(Equilibrium_objects)
+        Equilibrium_objects[["City_Population"]] <-              getCityPopulations_byType(Equilibrium_objects)
+        Equilibrium_objects[["Total_City_Population"]] <-        getTotalCityPopulations(Equilibrium_objects)
         
       #PART 0.5: Updating productivity if needed
       if (EquilibriumType$EndogenousProductivity == TRUE) {
@@ -350,6 +360,7 @@ rm(EquilibriumType_vec)
           
         }else{
           
+          #If education types, use cross spillover elasticities from Diamond 2016/ Fajgelbaum and Gaubert 2020
           skillIndex <- 0
           for (skill in skillVector) {
             skillIndex <- skillIndex + 1  
@@ -379,8 +390,9 @@ rm(EquilibriumType_vec)
       #PART 1: SOLVING FOR PRICES BY ZONE GIVEN CURRENT SPENDING SHARES
       Equilibrium_objects$housingPrice <- getHousingPrices(Eq_objects = Equilibrium_objects) #Can ignore NaN's in housing prices if zone does not exist
       
-      #PART 2: SOLVING FOR AVERAGE INCOME
+      #PART 2: SOLVING FOR AVERAGE INCOME/NHOOD POPULATIONS
       Equilibrium_objects[["Avg_income"]] <- getAvgIncome(Eq_objects = Equilibrium_objects)
+      Equilibrium_objects[["Nhood_pop"]] <-  getNhoodPopulation(Eq_objects = Equilibrium_objects)
           
       #PART 3: SOLVING FOR AMENITIES AT CURRENT POPULATION DISTRIBUTION IF UPDATING
       if (EquilibriumType$EndogenousAmenities == TRUE) {
@@ -455,7 +467,7 @@ rm(EquilibriumType_vec)
           for (skill in skillVector) {
             
             #Taking sum over all city values, deweight by inverse city weight (number of block groups per city)
-            Equilibrium_objects[["City_shares"]][[skill]] <- (Equilibrium_objects[["Val_city"]][[skill]]^(theta)) / (matrix(colSums( (Equilibrium_objects[["Val_city"]][[skill]]^(theta))*matrix(as.matrix(Master$inverse_city_weights), nrow = nrow(Master), ncol = 7)), 
+            Equilibrium_objects[["City_shares"]][[skill]] <- (Equilibrium_objects[["Val_city"]][[skill]]^(theta[[skill]])) / (matrix(colSums( (Equilibrium_objects[["Val_city"]][[skill]]^(theta[[skill]]))*matrix(as.matrix(Master$inverse_city_weights), nrow = nrow(Master), ncol = 7)), 
                                                                                                                      nrow = nrow(Master), ncol = 7, byrow = TRUE)) #Note: expanded by row
             
             

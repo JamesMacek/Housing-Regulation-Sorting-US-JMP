@@ -125,7 +125,7 @@ library(compiler) #Compile function for added speed. Short functions don't need 
       
         #Adjusted consumption values
         for (zoneType in zoneList) {
-          consValue_adjusted[[skill]][[zoneType]] <- exp(Eq_objects[["uncl_cons"]][[skill]][[zoneType]]/Eq_objects[["ability_grp"]])
+          consValue_adjusted[[skill]][[zoneType]] <- exp(Eq_objects[["uncl_cons"]][[skill]][[zoneType]]/Eq_objects[["ability_grp"]]) #adjustment done/z as per calibration to define wN_elast
           consValue_adjusted[[skill]][[zoneType]][is.na(consValue_adjusted[[skill]][[zoneType]])] <- 0 #Set NAs to zero so they don't appear in sum
         }
       
@@ -237,6 +237,19 @@ getAvgIncome <- function(Eq_objects) {
   
   return(total_income/total_population)
   
+}
+
+#Get neighborhood population (total across skills)
+getNhoodPopulation <- function(Eq_objects) {
+
+  total_population <- rep(0, nrow(Master))
+
+  for (skill in skillVector) {
+    total_population <- total_population + rowSums(Eq_objects[["Population"]][[skill]])
+  }
+
+  return(total_population)
+
 }
 
 #Get location amenities...

@@ -9,7 +9,9 @@ library(labelled)
 library(readr)
 library(rlang)
 library(stringr)
+library(compiler)
 
+other_city_dereg <- TRUE #Set to FALSE if you don't want other cities deregulated
 #_______________________________________________________________________________________________________________________________________
 #MODEL 1: HALVE MINIMUM LOT SIZES IN SFran counterfactual
 
@@ -42,7 +44,7 @@ uDR_df <- read_dta(paste0("DataV2/Counterfactuals/Master_post_calibration_bySkil
           select(State, County, Tract, BlockGroup, CBSA, CBSA_NAME, IncomeStringency_model_rents)
 
 #Creating counterfactual parameter vector
-IncomeStringency_ctfl <- ifelse(test = (uDR_df$CBSA_NAME == "San Francisco-Oakland-Hayward, CA"),       #Cutting value of minimal lot in 2 -- a bit more than eliminating SF zoning
+IncomeStringency_ctfl <- ifelse(test = (uDR_df$CBSA_NAME == "San Francisco-Oakland-Hayward, CA"),       #Cutting value of minimal lot in 2 -- a bit more than eliminating SF zoning; allowing for duplexes on all lots
                                           yes = 1/2,                                                    # 
                                           no = 1)*
                                           uDR_df$IncomeStringency_model_rents
@@ -51,8 +53,9 @@ rm(uDR_df)
 
 #Outputted file name for this counterfactual
 FileOutputName <- "SanFrancisco_ReZoning"
+
 #Run solution
-source(solver)
+solveEquilibrium() 
 
 #_______________________________________________________________________________
 #Turning off endogenous amenities to isolate role of them for this counterfactual
@@ -60,12 +63,14 @@ EquilibriumType["EndogenousAmenities"] <- FALSE
 
 #Outputted file name for this counterfactual
 FileOutputName <- "SanFrancisco_ReZoning"
+
 #Run solution
 solveEquilibrium() 
 
 
+if (other_city_dereg == TRUE) {
 #____________________________________________________________________
-# TEMPORARY: Multiple city deregulation exercises in full GE
+# Multiple city deregulation exercises in full GE
 #____________________________________________________________________
 
 EquilibriumType["EndogenousAmenities"] <- TRUE #Type back to endogenous amenities.
@@ -94,7 +99,7 @@ for (city in cities) {
     select(State, County, Tract, BlockGroup, CBSA, CBSA_NAME, IncomeStringency_model_rents)
 
   IncomeStringency_ctfl <- ifelse(test = (uDR_df$CBSA_NAME == city),       #Cutting value of minimal lot in 2 -- a bit more than eliminating SF zoning
-                                  yes = 1/2,                                                    # 
+                                  yes = 1/2,                                                    #Note: 
                                   no = 1)*uDR_df$IncomeStringency_model_rents
 
   #Outputted file name for this counterfactual
@@ -125,6 +130,8 @@ for (city in cities) {
   #Run solution
   solveEquilibrium() 
   
+
+}
 
 }
 

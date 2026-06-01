@@ -46,15 +46,20 @@ US_BLOCK_temp$UnitDensityRestriction_cl[US_BLOCK_temp$UnitDensityRestriction > 5
 US_BLOCK <- US_BLOCK[!is.na(US_BLOCK$ZoningDistrictID),] #Taking all block groups assigned to cluster (i.e. have data in CoreLogic when doing collapse_stats_for_Clustering.do)
 US_BLOCK <- US_BLOCK %>% group_by(CBSA, !!sym(munic_def), Assigned_zoningcode, ZoningDistrictID) %>% mutate(DistrictCount = n())
 US_BLOCK_collap <- unique(select(US_BLOCK, CBSA, !!sym(munic_def), Assigned_zoningcode, ZoningDistrictID, DistrictCount))
+
+#Stats (equal weights to zoning districts)
 print(paste0("The mean zoning district size is ", mean(US_BLOCK_collap$DistrictCount), " with a standard deviation of ", sd(US_BLOCK_collap$DistrictCount)))
 print(paste0("The largest zoning district size is ", max(US_BLOCK_collap$DistrictCount)))
-print(paste0("The median zoning district size is ", median(US_BLOCK_collap$DistrictCount))) #50% of all zonign districts are of size 1. 
+print(paste0("The median zoning district size is ", median(US_BLOCK_collap$DistrictCount))) #Weighting block groups evenly
 
+#Stats (weighting block groups evenly)
+print(paste0("The median zoning district size is (weighing block groups evenly) ", median(US_BLOCK$DistrictCount))) #37,000 block groups assigned to own cluster, all rest have clusters > 1
+#Median cluster size (weighted by block groups is 15 i.e. approximate weights)
 
 rm(US_BLOCK_collap)
 
 #________________________________________________________
-#FIGURES_________________________________________________
+#   FIGURES_________________________________________________
 #________________________________________________________
 #empirical CDF of unit density restrictions after cleaning
 ggplot(data = US_BLOCK_temp, aes(UnitDensityRestriction_cl)) + stat_ecdf() +
@@ -67,7 +72,7 @@ rm(US_BLOCK_temp)
 Hayward_assess <- read_dta("DataV2/CoreLogic/output/currentAssess_hayward.dta") %>% filter(acres <= 1) #filtering for properties below one acre to make the plot nice
 ggplot(data = Hayward_assess, aes(landsquarefootage)) + stat_ecdf() + geom_vline(xintercept = 5000, linetype = 2) +  #5000 square foot minimum lot size
        ylab("Empirical CDF") + xlab("Lot Size (Square Feet)") + ggtitle("Hayward, CA Lot Size Distribution") +
-       theme_gray(base_size = 18) 
+       theme_gray(base_size = 20)  
 ggsave("DataV2/US_Data/Output/HaywardLotSizeDist.png", width = 24, height = 15, units = "cm")
 
 

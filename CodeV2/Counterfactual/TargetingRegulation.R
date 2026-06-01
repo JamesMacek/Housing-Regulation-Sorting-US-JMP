@@ -61,7 +61,7 @@ if (EquilibriumType$StoneGeary == FALSE | EquilibriumType$bySkill == TRUE) {
               "_bySkill_",  FALSE,
               "_pref_SG", ".RData"))
   uDR_df$Income_vector <- Equilibrium_objects_output$Avg_income #Average income after complete deregulation
-  uDR_df$Skill_vector <- Equilibrium_objects_output$Avg_income/Equilibrium_objects_output$PooledWage
+  uDR_df$Skill_vector <- Equilibrium_objects_output$Avg_income/Equilibrium_objects_output$PooledWage #Average skill type
 
   # Create "Amenity score": which is just average neighborhood income assuming amenity value shares are population shares
   # Measures relative fundamental amenity value for rich, which we use in this file to target regulation
@@ -79,7 +79,6 @@ if (EquilibriumType$StoneGeary == FALSE | EquilibriumType$bySkill == TRUE) {
     uDR_df["exogenousAmenity_score"] <-    uDR_df[["exogenousAmenity_score"]] + (Equilibrium_objects_output[[paste0("exogenous_Amenity_", incomeType)]]*
                                                                                                                     Equilibrium_objects_output[[paste0("ability_grp", incomeType)]]/
                                                                                                                     Equilibrium_objects_output[["tot_amenity_value"]])
-  
   }
   rm(Equilibrium_objects_output)
   
@@ -94,9 +93,12 @@ if (EquilibriumType$StoneGeary == FALSE | EquilibriumType$bySkill == TRUE) {
 
   #Now, permute regulation across space so that it retains same spatial distribution
   
-  #Sort uDR by exogenous amenity score
+  ###########################################
+  #  Sort uDR by exogenous amenity score
+  ###########################################
+  
   uDR_df_sorted <- uDR_df %>% arrange(exogenousAmenity_score) 
-  #can also do amenity score vector, slightly different results 
+  #can also do this with equilibrium income absent regulation;
   
   #test amenity score variation against income variation at baseline
   print(paste0("Variation in the exogenous amenity score is ", sd(uDR_df$exogenousAmenity_score)))

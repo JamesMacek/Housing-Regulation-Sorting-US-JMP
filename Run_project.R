@@ -3,7 +3,7 @@
 
 library(RStata) #to call Stata from R
 
-chooseStataBin()  #Set your path to stata binary manually here in interactive mode
+chooseStataBin()  #Set your path to stata binary manually here in interactive mode. Will set working directory automatically. 
 stataVersion <- 17 #Set your stata version
 
 
@@ -22,8 +22,8 @@ stataVersion <- 17 #Set your stata version
   #Compressing and appending corelogic data...
 
   for (file in c("compress_append_currentAssessments", #automatically passes R working directory to stata
-                "compress_append_transactions",
-                "collapse_stats_forClustering")) {
+                 "compress_append_transactions",
+                 "collapse_stats_forClustering")) {
     
     stata(paste0("CodeV2/Construct_CoreLogic/", file),
           stata.version = stataVersion)
@@ -32,7 +32,16 @@ stataVersion <- 17 #Set your stata version
 #######################################################
 
 
-#Module 2: Clean ACS (from IPUMS) and NaNDA datasets for empirical work
+#Module 2: Clean ACS (from IPUMS) and NaNDA datasets for empirical work. Create measure of city productivity used in the paper and the facts.
+
+  for (file in c("PUMA_MSA_crosswalk.do",
+                 "Construct_CityWages.do")) {
+  
+    stata(paste0("CodeV2/Construct_CityProductivity/", file),
+          stata.version = stataVersion)
+  
+  }
+
 
   for (file in c("ACS_BlockGroup_Construct.R",
                  "Construct_Dist_to_CBD.R",
@@ -51,6 +60,7 @@ stataVersion <- 17 #Set your stata version
 
 #Module 3: Construct regulation and test it
 
+#######################################################
 
   #Cluster zoning districts
   source("CodeV2/Construct_Regulation/cluster_ZoningDistricts.R")
@@ -74,7 +84,7 @@ stataVersion <- 17 #Set your stata version
 
 ######################################################
 
-#Module 4: Construct Descriptive Facts at beginning of paper
+#Module 4: Construct Descriptive Facts in Model Section; Test Robustness
   
   for (file in c("Facts_construct.R", "Facts_construct_robust.R",
                  "facts_Appendix.R")) {
@@ -87,18 +97,24 @@ stataVersion <- 17 #Set your stata version
 
 ######################################################
 
-#Module 5: City Productivity and Housing Parameters
+#Module 5: City Productivity, Local Skill Distributions, and Housing Parameters
+  
+######################################################
   
   #Get measures of city productivity, income bins for each location, etc from ACS household/tabulations data
   for (file in c("PUMA_MSA_crosswalk.do",
-                 "Construct_CityWages.do", 
-                 "Construct_LocalAbilityDistributions.do",
+                 "Construct_CityWages.do",
                  "IncomeDist_byCollegeShare.do")) {
-    
+
     stata(paste0("CodeV2/Construct_CityProductivity/", file),
           stata.version = stataVersion)
-    
+
   }
+
+  # Construct local ability distributions (R translation of original .do file).
+  # Runs after IncomeDist_byCollegeShare.do (produces CBSA_Income_bins_by_skill)
+  # and Construct_CityWages.do (produces CityProd_individual with ability_grp*).
+  source("CodeV2/Construct_CityProductivity/Construct_LocalAbilityDistributions.R")
   
   
   #Housing Parameters
@@ -106,7 +122,7 @@ stataVersion <- 17 #Set your stata version
                  "ownerOccupier_byIncomeType.do",  #get share of owner occupiers by income bin
                  "SpendingShare_Housing.do",       #get spending shares by income bin
                  
-                 "HedonicIndex.do","SecondaryHedonicIndex.do")) {    #Construct hedonic indices
+                 "HedonicIndex.do","SecondaryHedonicIndex.do")) {    #Construct hedonic indices from CoreLogic
      
     stata(paste0("CodeV2/Construct_HousingParameters/", file),
           stata.version = stataVersion)
@@ -139,7 +155,7 @@ stataVersion <- 17 #Set your stata version
   #Module 7: Run IV Estimation of Omega(z) parameters.
   
   for (file in c("Prepare_Slope_Raster.R",                       #Prepare measures of terrain slopes at block group level
-                 "Construct_donut_instrument.R")) { #Generate summary statistics for calibrated objects in file
+                 "Construct_donut_instrument.R")) {              #Generate summary statistics for calibrated objects in file
     
     
     source(paste0("CodeV2/Instrument/", file))
@@ -176,7 +192,7 @@ stataVersion <- 17 #Set your stata version
                  "AnalyzeDifferentFundamentals.R", #Measures effects of deregulation w/ no fundamentals
                  "Analyze_variousCities.R",        #Effects of unilateral deregulation in select cities
                  "Analyze_SanFrancisco.R",         #San Francisco results deep dive 
-                 "Analyze_TargetRegulation.R")       #Analysis of targeted regulation file                     
+                 "Analyze_TargetRegulation.R")     #Analysis of targeted regulation file                     
   ) {
     
     source(paste0("CodeV2/Counterfactual/Analysis/", file))

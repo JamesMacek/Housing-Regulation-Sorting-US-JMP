@@ -92,8 +92,8 @@ getWelfare_ShapelyDecomp <- function(Consumption_data, Amenity_data, skill, inco
   Consumption_data <- Consumption_data %>% group_by(CBSA) %>% mutate(!!sym(value_n_city_sym) := (sum(!!sym(value_n_sym), na.rm = TRUE))^(1/rho))
   
   #Creating global welfare index (aggregating up city welfare indices)
-  Welfare_index <- (sum( ((Consumption_data[[paste0("City_Welfare_", name_of_skill, incomeType)]])^(theta))*
-                           Consumption_data$inverse_city_weights ))^(1/theta) #Take log for differences in shapely decomposition
+  Welfare_index <- (sum( ((Consumption_data[[paste0("City_Welfare_", name_of_skill, incomeType)]])^(theta[[skill]]))*
+                           Consumption_data$inverse_city_weights ))^(1/theta[[skill]]) #Take log for differences in shapely decomposition
   
   return(Welfare_index)
   

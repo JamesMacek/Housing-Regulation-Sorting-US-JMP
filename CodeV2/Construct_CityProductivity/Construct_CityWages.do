@@ -139,7 +139,36 @@ foreach sampl in "current" "historical" {
 	}
 
 	
-	*Part Three: Generating an ability distributions by education. Note-- we USE HOUSEHOLD INCOME, NOT INCOME EARNED BY LABOUR. 
+	*Part Three: Variance of log wages within each city.
+	*Computed here from the full wage-worker sample before any hhincome drops below.
+	*Pooled variance uses all workers; skill-group variances use college/non-college subsamples.
+
+	bysort met2013: egen SD_LogWage_Pooled = sd(log_hr_wage)
+	gen Var_LogWage_Pooled = SD_LogWage_Pooled^2
+	drop SD_LogWage_Pooled
+
+	bysort met2013 college: egen SD_LogWage_bySkill = sd(log_hr_wage)
+	gen Var_LogWage_College   = SD_LogWage_bySkill^2 if college == 1
+	gen Var_LogWage_NoCollege = SD_LogWage_bySkill^2 if college == 0
+	drop SD_LogWage_bySkill
+
+	*Average skill by city.
+	*In the model, wage_i = skill_i * city_productivity_j, so average skill = mean(wage) / PooledWage.
+	*Captures the human capital composition of the city's workforce net of city-level productivity.
+	*PooledWage is the normalised city productivity index (average city = 1), so AvgSkill
+	*is expressed in the same hourly wage units as the raw wages.
+	gen hrwage = exp(log_hr_wage)
+
+	bysort met2013: egen meanWage_Pooled = mean(hrwage)
+	gen AvgSkill_Pooled = meanWage_Pooled / PooledWage
+	drop meanWage_Pooled
+
+	bysort met2013 college: egen meanWage_bySkill = mean(hrwage)
+	gen AvgSkill_College   = meanWage_bySkill / PooledWage if college == 1
+	gen AvgSkill_NoCollege = meanWage_bySkill / PooledWage if college == 0
+	drop meanWage_bySkill hrwage
+
+	*Part Four: Generating an ability distributions by education. Note-- we USE HOUSEHOLD INCOME, NOT INCOME EARNED BY LABOUR.
 	*Only do this for contemporary sample
 	
 	if "`sampl'" == "current" {
@@ -164,7 +193,7 @@ foreach sampl in "current" "historical" {
 		*Bins defined by 0-25k, 25k-50kth, 50-75kth, 75k-100kth, 100k-150kth, 150k-200kth, 200k+
 
 		*Calculating measure of center for each bin. (one that weighs households evenly.)	
-		bysort serial: egen hh_count = total(perwt)
+		bysort multyear serial: egen hh_count = total(perwt)
 		gen wt_scheme = hhwt/hh_count
 
 
@@ -194,11 +223,11 @@ foreach sampl in "current" "historical" {
 
 	*Collapsing by MSA and and saving for use with other programs.
 	if "`sampl'" == "current" {
-		collapse (mean) PooledWage CollegeWage NoCollegeWage ability_grp*, by(met2013)
+		collapse (mean) PooledWage CollegeWage NoCollegeWage Var_LogWage_* AvgSkill_* ability_grp*, by(met2013)
 	}
-	
+
 	if "`sampl'" == "historical" {
-		collapse (mean) PooledWage CollegeWage NoCollegeWage, by(met2013)
+		collapse (mean) PooledWage CollegeWage NoCollegeWage Var_LogWage_* AvgSkill_*, by(met2013)
 	}
 	
 	sort PooledWage

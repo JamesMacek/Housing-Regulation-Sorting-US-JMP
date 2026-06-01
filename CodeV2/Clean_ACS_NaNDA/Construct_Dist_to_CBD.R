@@ -15,7 +15,7 @@ library(geosphere) #pairwise distances
 library(doParallel) #Parallelize for loops
 
 
-GoogleMaps_Ping <- 0 #SET TO 0 AFTER AUGUST 2023, TAKE CBD LOCATION AS GIVEN!
+GoogleMaps_Ping <- 0 #SET TO 0 AFTER AUGUST 2023, TAKE CBD LOCATION AS GIVEN. CBD LOCATIONS STORED ON DISK. 
 
 
 #This file constructs CBD distances by pinging google API
@@ -24,7 +24,6 @@ load(file = "DataV2/US_Data/Output/Constructed_Block.Rdata")
 load(file = "DataV2/US_Data/Output/CBSA_med_house_price.Rdata")
 
 #Loading Holian (2019) CBD definitions + cleaning for merge
-
 CBD <- read_excel("DataV2/US_Data/Shapefiles/holian2019CBDdefs.xlsx", sheet = "copy_of_merged_data2") #Note: these are pre-2013 definition MSAs. Some will need to be filled in. 
 
 CBD <- CBD %>% rename(CBSA = CBSA_code, CBSA_NAME = CBSA_name) %>% select(starts_with(c("CBSA", "Google")))

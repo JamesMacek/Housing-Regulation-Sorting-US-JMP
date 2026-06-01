@@ -97,7 +97,7 @@ GetWelfareEqVar <- function(Master_data, skill, incomeType, demandParameters, Eq
     Master_data <- Master_data %>% group_by(CBSA) %>% mutate(!!sym(value_n_city_sym) := (sum(!!sym(value_n_sym)))^(1/rho))
     
     #Creating global welfare index
-    Welfare_index <- (sum(((Master_data[[paste0("City_Welfare_", name_of_skill, incomeType)]])^(theta))*(Master_data$inverse_city_weights)))^(1/theta)
+    Welfare_index <- (sum(((Master_data[[paste0("City_Welfare_", name_of_skill, incomeType)]])^(theta[[skill]]))*(Master_data$inverse_city_weights)))^(1/theta[[skill]])
     
     return(Welfare_index)
     
@@ -122,7 +122,7 @@ GetWelfareEqVar <- function(Master_data, skill, incomeType, demandParameters, Eq
     Master_data <- Master_data %>% group_by(CBSA) %>% mutate(!!sym(value_n_city_sym) := (sum(!!sym(value_n_sym)))^(1/rho))
     
     #Creating global welfare index
-    Welfare_index <- (sum(((Master_data[[paste0("City_Welfare_", name_of_skill, incomeType)]])^(theta))*(Master_data$inverse_city_weights)))^(1/theta)
+    Welfare_index <- (sum(((Master_data[[paste0("City_Welfare_", name_of_skill, incomeType)]])^(theta[[skill]]))*(Master_data$inverse_city_weights)))^(1/theta[[skill]])
     
     return(Welfare_index)
     

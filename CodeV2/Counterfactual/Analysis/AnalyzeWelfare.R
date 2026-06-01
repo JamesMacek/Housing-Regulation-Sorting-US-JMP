@@ -514,25 +514,46 @@ ggsave(paste0("DataV2/Counterfactuals/Counterfactual_Output/FullDeregulation/Str
         BarplotDF$Value_no_percent[BarplotDF$Income == "Social Welfare" & BarplotDF$Decomposition == "Consumption"] <- 
           sum( sum(diag( (total_population%*%(as.numeric(t(BarplotDF[BarplotDF$Decomposition == "Consumption" & !is.na(BarplotDF$Value_no_percent),]$Value_no_percent)))) ))/sum(total_population) )
         
-        BarplotDF$Value_no_percent[BarplotDF$Income == "Social Welfare" & BarplotDF$Decomposition == "Amenity"] <- 
+        BarplotDF$Value_no_percent[BarplotDF$Income == "Social Welfare" & BarplotDF$Decomposition == "Amenity"] <-
           sum( sum(diag( (total_population%*%(as.numeric(t(BarplotDF[BarplotDF$Decomposition == "Amenity" & !is.na(BarplotDF$Value_no_percent),]$Value_no_percent)))) ))/sum(total_population) )
-        
-        
-        ggplot(BarplotDF, aes(fill = Decomposition, y = Value_no_percent, x = factor(Income))) + 
+
+        total_rows <- BarplotDF %>%
+          group_by(Income, Education) %>%
+          summarise(Decomposition = "Total",
+                    Value = sum(Value, na.rm = TRUE),
+                    ability = first(ability),
+                    Value_no_percent = sum(Value_no_percent, na.rm = TRUE),
+                    .groups = "drop")
+        BarplotDF <- bind_rows(BarplotDF, total_rows) %>%
+          mutate(Decomposition = factor(Decomposition, levels = c("Total", "Consumption", "Amenity")))
+
+        ggplot(BarplotDF, aes(fill = Decomposition, y = Value_no_percent, x = factor(Income))) +
           geom_bar(position = "dodge", stat = "identity") +
-          xlab("Household type (income in average city, 2020 USD)") + 
+          scale_fill_manual(values = c("Total" = "orange", "Consumption" = "turquoise3", "Amenity" = "purple")) +
+          xlab("Household type (income in average city, 2020 USD)") +
           ylab(plotTitle_nopercent) + theme_gray(base_size = 15) +
-          theme(axis.text.x=element_text(size=rel(1), angle=90), 
-                legend.position = "bottom", plot.title = element_text(hjust = 0.5)) 
-        ggsave(paste0("DataV2/Counterfactuals/Counterfactual_Output/FullDeregulation/WelfareDecomp_", saveString,"nopercent_var_bySkill_", 
-                      BASELINE_SPECIFICATION$bySkill_to_pass, "_pref_", 
-                      BASELINE_SPECIFICATION$pref, ".png"), width = 25, height = 15, units = "cm") 
+          theme(axis.text.x=element_text(size=rel(1), angle=90),
+                legend.position = "bottom", plot.title = element_text(hjust = 0.5))
+        ggsave(paste0("DataV2/Counterfactuals/Counterfactual_Output/FullDeregulation/WelfareDecomp_", saveString,"nopercent_var_bySkill_",
+                      BASELINE_SPECIFICATION$bySkill_to_pass, "_pref_",
+                      BASELINE_SPECIFICATION$pref, ".png"), width = 25, height = 15, units = "cm")
+
+        ggplot(BarplotDF[BarplotDF$Decomposition != "Total", ], aes(fill = Decomposition, y = Value_no_percent, x = factor(Income))) +
+          geom_bar(position = "dodge", stat = "identity") +
+          scale_fill_manual(values = c("Consumption" = "turquoise3", "Amenity" = "purple")) +
+          xlab("Household type (income in average city, 2020 USD)") +
+          ylab(plotTitle_nopercent) + theme_gray(base_size = 15) +
+          theme(axis.text.x=element_text(size=rel(1), angle=90),
+                legend.position = "bottom", plot.title = element_text(hjust = 0.5))
+        ggsave(paste0("DataV2/Counterfactuals/Counterfactual_Output/FullDeregulation/WelfareDecomp_", saveString,"nopercent_nototal_var_bySkill_",
+                      BASELINE_SPECIFICATION$bySkill_to_pass, "_pref_",
+                      BASELINE_SPECIFICATION$pref, ".png"), width = 25, height = 15, units = "cm")
 
       }
-      
-      
-      
-    
+
+
+
+
     }else{
     
       ggplot(BarplotDF, aes(fill = Decomposition, y = Value, x = factor(Income))) + 
@@ -767,12 +788,12 @@ ggsave(paste0("DataV2/Counterfactuals/Counterfactual_Output/FullDeregulation/Str
           theme_gray(base_size = 15) +
           theme(axis.text.x=element_text(size=rel(1), angle=90), 
                 legend.position = "bottom", plot.title = element_text(hjust = 0.5)) 
-        ggsave(paste0("DataV2/Counterfactuals/Counterfactual_Output/FullDeregulation/PooledWelfare_Eqnopercent_var_bySkill_", 
-                      BASELINE_SPECIFICATION$bySkill_to_pass, "_pref_", 
-                      BASELINE_SPECIFICATION$pref, ".png"), width = 25, height = 15, units = "cm") 
+        ggsave(paste0("DataV2/Counterfactuals/Counterfactual_Output/FullDeregulation/PooledWelfare_Eqnopercent_var_bySkill_",
+                      BASELINE_SPECIFICATION$bySkill_to_pass, "_pref_",
+                      BASELINE_SPECIFICATION$pref, ".png"), width = 25, height = 15, units = "cm")
 
-      
-      
+
+
       #Create separate version in dollar terms
       
     } #Dont create graph for no bySkill

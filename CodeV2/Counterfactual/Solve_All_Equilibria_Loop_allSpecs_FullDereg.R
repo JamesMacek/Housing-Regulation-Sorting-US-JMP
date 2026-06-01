@@ -37,6 +37,7 @@ EquilibriumType["EndogenousAmenities"] <- TRUE
 EquilibriumType["EndogenousProductivity"] <- FALSE #Baseline, no endogenous productivity
 EquilibriumType["NoFundamentals"] <- FALSE #use observed fundamental amenities
 
+
 #MODEL 1: BASELINE 
 solveEquilibrium() 
 

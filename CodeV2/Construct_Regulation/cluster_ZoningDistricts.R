@@ -17,12 +17,12 @@ library(doParallel) #for parallelization
 ncores  <- detectCores() - 1
 
 #Setting up number of cores (we want to conserve ram as this program is reasonably ram intensive)
-registerDoParallel(min(6, ncores))
+registerDoParallel(min(9, ncores))
 
 
 #PART 1:______________________________PRELIMINARIES_____________________________
 #Reading data to construct zoning districts
-US_BLOCK <- read_dta("DataV2/CoreLogic/output/blkgrpstats_forClustering.dta")
+US_BLOCK <- read_dta("DataV2/CoreLogic/output/basic_blkgrpstats_zoning_districts.dta")
 
 #Reading shapefiles for block groups. Putting polygons in US_BLOCK.
 US_BLOCK_shp <- st_read("DataV2/US_Data/Shapefiles/US_blck_grp_2020.shp") 
@@ -74,7 +74,8 @@ alpha_grid <- c(0.5, 0.75, 0.95) #weights on geographic proximity (try a relativ
                                  #parameter weight on geographic proximity in the assignment of clusters. Choose many different clustering assignments to match these.
                                  #we desire spatial proximity, so only loop over parameters > 0.5 (50%)
 
-minimum_no_cluster_factor_grid <- c(5, 15, 25, 100, 250) #grid to check what targeted maximum cluster size should be (in block groups). Choose large and small values
+minimum_no_cluster_factor_grid <- c(1, 5, 25, 100) #grid to check what targeted maximum cluster size should be (in block groups). Choose large and small values 
+                                                   #(1 means each block group is its own zoning district when missing data occurs);
 
 municipality_definition_grid <- c("Assigned_municipality", 
                                   "Assigned_geocoded_municipality") # start loop over municipality definitions
@@ -133,12 +134,19 @@ for (j in unique(US_BLOCK$CBSA)) {
           US_BLOCK_put_toAPPEND["ZoningDistrictID"] <- which(zone == sort(unique(US_BLOCK_MP$Assigned_zoningcode))) #Assigning number for unique zoning code 
           
           for (minimum_no_cluster_factor in minimum_no_cluster_factor_grid) { #Assigning to each dataframe in append list to one cluster
-            
+
             minimum_no_cluster_factor_index <- which(minimum_no_cluster_factor == minimum_no_cluster_factor_grid)  #Assigning each block group its own district.
-            
-            US_BLOCK_toAPPEND[[minimum_no_cluster_factor_index]] <- rbind(US_BLOCK_put_toAPPEND,
-                                                                          US_BLOCK_toAPPEND[[minimum_no_cluster_factor_index]])
-            
+
+            if (minimum_no_cluster_factor == 1) { #each block group is its own zoning district for this; just to compare clustering on zoning codes and see if it provides more power. 
+              toAppend <- US_BLOCK_put_toAPPEND
+              toAppend["ZoningDistrictID"] <- seq_len(nrow(toAppend))
+              US_BLOCK_toAPPEND[[minimum_no_cluster_factor_index]] <- rbind(toAppend,
+                                                                            US_BLOCK_toAPPEND[[minimum_no_cluster_factor_index]])
+            } else {
+              US_BLOCK_toAPPEND[[minimum_no_cluster_factor_index]] <- rbind(US_BLOCK_put_toAPPEND,
+                                                                            US_BLOCK_toAPPEND[[minimum_no_cluster_factor_index]])
+            }
+
           }
      
        }
@@ -185,16 +193,22 @@ for (j in unique(US_BLOCK$CBSA)) {
      
             #Assigning clusters to each dataset in US_BLOCK_toAPPEND based on minimum cluster factor
             for (minimum_no_cluster_factor in minimum_no_cluster_factor_grid) {
-         
+
+              minimum_no_cluster_factor_index <- which(minimum_no_cluster_factor == minimum_no_cluster_factor_grid) #extracting index
+
+              if (minimum_no_cluster_factor == 1) { #each block group is its own zoning district
+                US_BLOCK_put_toAPPEND["ZoningDistrictID"] <- seq_len(nrow(US_BLOCK_MP_ZN))
+                US_BLOCK_toAPPEND[[minimum_no_cluster_factor_index]] <- rbind(US_BLOCK_put_toAPPEND,
+                                                                              US_BLOCK_toAPPEND[[minimum_no_cluster_factor_index]])
+                next
+              }
+
               min_NoCluster <- max(floor(nrow(US_BLOCK_MP_ZN)/minimum_no_cluster_factor), 2) #minimum number of clusters to search over, provided >=2
               #Split number of block groups assigned to the municipality 
               #by the minimum number of clusters factor.
               #Example: if minimum_no_cluster_factor = 4, then we search over a minimum number of clusters that looks like nrow(Dat)/4
-              #Algorithm requires obviously at least two clusters at each municipality iteration.  
-         
-        
-              minimum_no_cluster_factor_index <- which(minimum_no_cluster_factor == minimum_no_cluster_factor_grid) #extracting index
-         
+              #Algorithm requires obviously at least two clusters at each municipality iteration.
+
               silhouette.store_minCluster <- c(rep(-2, min_NoCluster - 1), silhouette.store[min_NoCluster:max_NoCluster]) #setting all silhouette_stores to -2 when index below MinCluster
          
               Desired_NoCluster <- min(which(max(silhouette.store_minCluster) == 
@@ -222,12 +236,19 @@ for (j in unique(US_BLOCK$CBSA)) {
        
        
             for (minimum_no_cluster_factor in minimum_no_cluster_factor_grid) { #Assigning to each dataframe in append list to one cluster (we cant cluster small subsets with nrow <= 2)
-         
+
                minimum_no_cluster_factor_index <- which(minimum_no_cluster_factor == minimum_no_cluster_factor_grid)  #Assigning each block group its own district.
-        
-               US_BLOCK_toAPPEND[[minimum_no_cluster_factor_index]] <- rbind(US_BLOCK_put_toAPPEND,
-                                                                         US_BLOCK_toAPPEND[[minimum_no_cluster_factor_index]])
-         
+
+               if (minimum_no_cluster_factor == 1) { #each block group is its own zoning district
+                 toAppend <- US_BLOCK_put_toAPPEND
+                 toAppend["ZoningDistrictID"] <- seq_len(nrow(toAppend))
+                 US_BLOCK_toAPPEND[[minimum_no_cluster_factor_index]] <- rbind(toAppend,
+                                                                               US_BLOCK_toAPPEND[[minimum_no_cluster_factor_index]])
+               } else {
+                 US_BLOCK_toAPPEND[[minimum_no_cluster_factor_index]] <- rbind(US_BLOCK_put_toAPPEND,
+                                                                               US_BLOCK_toAPPEND[[minimum_no_cluster_factor_index]])
+               }
+
             }
           }#Check all other types of municipalities
      

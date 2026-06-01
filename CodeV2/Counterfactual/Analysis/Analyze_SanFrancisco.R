@@ -290,8 +290,107 @@ print(paste0("The difference in labour productivity after deregulating San Franc
   print(paste0("Aggregate productivity growth would have been ", LabProdGrowth_noincomeSorting, " percent if there was no income sorting.")) #would have been 0.171 percent if higher, san francisco grows by 12% in equilibrium, 
                                                                                                                                              #but average income falls by 6% in SF
 #_________________________________________________________________________________________________________
-  
-  
+
+
+#__________________________________________________________________________________________________________
+# Part 3b: Population growth, average skill change plots, and land value distribution ____________________
+#__________________________________________________________________________________________________________
+
+  AcrossCityAnalysis["IsSF"] <- ifelse(AcrossCityAnalysis$CBSA_NAME == "San Francisco-Oakland-Hayward, CA",
+                                       "San Francisco", "Other Cities")
+  SF_pop_val   <- AcrossCityAnalysis$pDelta_Pop[AcrossCityAnalysis$CBSA_NAME == "San Francisco-Oakland-Hayward, CA"]
+  SF_skill_val <- AcrossCityAnalysis$pDelta_AvgType[AcrossCityAnalysis$CBSA_NAME == "San Francisco-Oakland-Hayward, CA"]
+
+  Pop_plot <- ggplot(AcrossCityAnalysis, aes(x = pDelta_Pop, fill = IsSF)) +
+    geom_histogram(bins = 40, alpha = 0.7, position = "identity") +
+    geom_vline(xintercept = SF_pop_val, color = "firebrick1", linetype = "dashed", linewidth = 1) +
+    scale_fill_manual(values = c("San Francisco" = "firebrick1", "Other Cities" = "steelblue"), name = "") +
+    xlab("Population growth (%)") + ylab("Count") +
+    ggtitle("Population growth by city") +
+    theme_gray(base_size = 15) + theme(legend.position = "bottom", plot.title = element_text(hjust = 0.5))
+  ggsave("DataV2/Counterfactuals/Counterfactual_Output/PartialDeregulation/SF_PopGrowth.png",
+         plot = Pop_plot, width = 25, height = 15, units = "cm")
+
+  Skill_plot <- ggplot(AcrossCityAnalysis, aes(x = pDelta_AvgType, fill = IsSF)) +
+    geom_histogram(bins = 40, alpha = 0.7, position = "identity") +
+    geom_vline(xintercept = SF_skill_val, color = "firebrick1", linetype = "dashed", linewidth = 1) +
+    scale_fill_manual(values = c("San Francisco" = "firebrick1", "Other Cities" = "steelblue"), name = "") +
+    xlab("Change in average household skill (%)") + ylab("Count") +
+    ggtitle("Change in average household skill by city") +
+    theme_gray(base_size = 15) + theme(legend.position = "bottom", plot.title = element_text(hjust = 0.5))
+  ggsave("DataV2/Counterfactuals/Counterfactual_Output/PartialDeregulation/SF_AvgSkillChange.png",
+         plot = Skill_plot, width = 25, height = 15, units = "cm")
+
+  SF_mask <- Init_eq$CBSA_NAME == "San Francisco-Oakland-Hayward, CA"
+  print("Distribution of land value changes (%, land-value weighted) -- San Francisco:")
+  print(fquantile(100*(exp(Init_eq$LandValGrowth[SF_mask]) - 1),
+                  w = Init_eq$Total_land_values_initial[SF_mask],
+                  probs = c(0.1, 0.25, 0.5, 0.75, 0.9)))
+  print("Distribution of land value changes (%, land-value weighted) -- National:")
+  print(fquantile(100*(exp(Init_eq$LandValGrowth) - 1),
+                  w = Init_eq$Total_land_values_initial,
+                  probs = c(0.1, 0.25, 0.5, 0.75, 0.9)))
+
+  # Population change by income type in San Francisco
+  income_labels <- c("1. 0-25k", "2. 25-50k", "3. 50-75k", "4. 75-100k", "5. 100-150k", "6. 150-200k", "7. 200k+")
+  SF_pop_df <- data.frame(
+    Income = factor(income_labels, levels = income_labels),
+    pDelta_Pop = 100 * sapply(1:7, function(i)
+      sum(Ct_Amenities[[paste0("Population_type_", i)]][SF_mask], na.rm = TRUE) /
+      sum(Init_eq[[paste0("Population_type_", i)]][SF_mask], na.rm = TRUE) - 1)
+  )
+  ggplot(SF_pop_df, aes(x = Income, y = pDelta_Pop)) +
+    geom_bar(stat = "identity", fill = "steelblue") +
+    xlab("Household income") + ylab("Population change (%)") +
+    ggtitle("Change in San Francisco population by income type") +
+    theme_gray(base_size = 15) +
+    theme(axis.text.x = element_text(angle = 45, hjust = 1), plot.title = element_text(hjust = 0.5))
+  ggsave("DataV2/Counterfactuals/Counterfactual_Output/PartialDeregulation/SF_PopChange_bySkill.png",
+         width = 25, height = 15, units = "cm")
+
+  # Load exogenous amenities counterfactual and compute land value growth
+  load(paste0("DataV2/Counterfactuals/Counterfactual_Output/PartialDeregulation/", "SanFrancisco_ReZoning_Full",
+              "_EndoAmen_", FALSE,
+              "_EndoProd_", FALSE,
+              "_bySkill_", BASELINE_SPECIFICATION$bySkill_to_pass,
+              "_pref_", BASELINE_SPECIFICATION$pref, ".RData"))
+  Ct_NoAmenities <- Equilibrium_objects_output
+  rm(Equilibrium_objects_output)
+
+  Ct_NoAmenities$housingPrice_z1[is.nan(Ct_NoAmenities$housingPrice_z1)] <- Ct_NoAmenities$housingPrice_z2[is.nan(Ct_NoAmenities$housingPrice_z1)]
+  Ct_NoAmenities$housingPrice_z2[is.nan(Ct_NoAmenities$housingPrice_z2)] <- Ct_NoAmenities$housingPrice_z1[is.nan(Ct_NoAmenities$housingPrice_z2)]
+
+  LandValCtEq_reg_exo   <- (1/(1 + Ct_NoAmenities$HS_Elasticity_imputed)) *
+                            (Ct_NoAmenities$housingPrice_z1^(Ct_NoAmenities$HS_Elasticity_imputed + 1)) *
+                            Ct_NoAmenities$lambda
+  LandValCtEq_unreg_exo <- (1/(1 + Ct_NoAmenities$HS_Elasticity_imputed)) *
+                            (Ct_NoAmenities$housingPrice_z2^(Ct_NoAmenities$HS_Elasticity_imputed + 1)) *
+                            Ct_NoAmenities$lambda
+  LandValGrowth_exo <- log(
+    ((Init_eq$land_regulated   * Init_eq$LandValInitEq_regulated)   / Init_eq$Total_land_values_initial) *
+      (LandValCtEq_reg_exo   / Init_eq$LandValInitEq_regulated) +
+    ((Init_eq$land_unregulated * Init_eq$LandValInitEq_unregulated) / Init_eq$Total_land_values_initial) *
+      (LandValCtEq_unreg_exo / Init_eq$LandValInitEq_unregulated)
+  )
+
+  # Weighted density plot: endo vs exo land value change distribution in SF
+  LandVal_dist_df <- data.frame(
+    pct_change = c(100*(exp(Init_eq$LandValGrowth[SF_mask]) - 1),
+                   100*(exp(LandValGrowth_exo[SF_mask])     - 1)),
+    weight     = rep(Init_eq$Total_land_values_initial[SF_mask], 2),
+    Amenities  = rep(c("Endogenous", "Exogenous"), each = sum(SF_mask))
+  )
+  ggplot(LandVal_dist_df, aes(x = pct_change, weight = weight, fill = Amenities, color = Amenities)) +
+    geom_density(alpha = 0.4) +
+    scale_fill_manual(values  = c("Endogenous" = "firebrick1", "Exogenous" = "steelblue")) +
+    scale_color_manual(values = c("Endogenous" = "firebrick1", "Exogenous" = "steelblue")) +
+    coord_cartesian(xlim = c(-50, 50)) +
+    xlab("Change in land value (%)") + ylab("Density (land-value weighted)") +
+    ggtitle("Distribution of land value changes in San Francisco") +
+    theme_gray(base_size = 15) + theme(legend.position = "bottom", plot.title = element_text(hjust = 0.5))
+  ggsave("DataV2/Counterfactuals/Counterfactual_Output/PartialDeregulation/SF_LandVal_distribution.png",
+         width = 25, height = 15, units = "cm")
+
 #__________________________________________________________________________________________________________
 # Part 4: Maps showing changes in income, initial regulation, etc__________________________________________
 #__________________________________________________________________________________________________________

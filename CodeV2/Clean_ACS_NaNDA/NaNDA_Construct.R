@@ -83,7 +83,7 @@ main <- main %>% select(-tract_fips10)
 #Importing relevant geographies for crosswalk
 Block_geo_2020 <- st_read("DataV2/US_Data/Shapefiles/US_blck_grp_2020.shp") #2020 block groups
 Block_geo_2020 <- st_centroid(Block_geo_2020) #Extracting centroids for merge
-Tract_geo_2010 <- st_read("Data/US_Data/CensusTract2010/US_tract_2010.shp") #2010 Tracts
+Tract_geo_2010 <- st_read("DataV2/US_Data/Shapefiles/US_tract_2010.shp") #2010 Tracts
 
 #Renaming variables for merge
 names(Tract_geo_2010)[names(Tract_geo_2010) == 'STATEFP10'] <- 'State'
@@ -145,3 +145,4 @@ for (variable in vars_to_merge) {
 US_BLOCK$CBSA <- as.numeric(US_BLOCK$CBSA)
 
 save(US_BLOCK, file = "DataV2/US_Data/Output/Constructed_Block.Rdata")
+rm(list = ls())

@@ -30,12 +30,17 @@ for (bySkill_to_pass in c(FALSE, TRUE)) { #BySkill or Pooled
       if (bySkill_to_pass == TRUE) {
     
         skillVector <-  c("College", "NoCollege")
-        skillName <- c("College_", "NoCollege_") 
+        skillName <-    c("College_", "NoCollege_") 
+        
+        #Different within-city migration elasticities
       
       }else{
       
         skillVector <- c("Pooled")
-        skillName <- c("")
+        skillName <-   c("")
+        
+        #Different across-city migration elasticities 
+        
       
       }
       
@@ -58,25 +63,25 @@ for (bySkill_to_pass in c(FALSE, TRUE)) { #BySkill or Pooled
       #(ignoring skill, as this does not change log variance at all!)
       #And, we are assuming that prices == hedonic index (which would be the case if housing unit density restrictions == 0)
     
-      #Use PooledWage to mimic consumption value measures from Baum-Snow and Han (2023) and Hornbeck and Moretti (2022)
+      #Use PooledWage to mimic consumption value measures from Hornbeck and Moretti (2022)
       CobbDouglas_consValue <- Master$PooledWage/((Master$hedonicPrice)^(beta)) 
       #Taking log variance of this index
       logVariance_CobbDouglas <- var(log(CobbDouglas_consValue))
       rm(CobbDouglas_consValue)
 
-      #Rescaling each consumption index by a power of rho[ability_grp] to match this Cobb-Douglas (log) variance. 
-      #Note: Baum-Snow and Han (2022) + Hornbeck and Moretti (2018) use a Frechet model (which is just a log-gumbel model)
-      #This is precisely why these adjustments take this form.
-
-      #Making sure each consumption measure has the log-variance of the Cobb-Douglas preferences used to estimate rho and theta in other papers.
+      #Rescaling each consumption index by a power of rho[ability_grp] so that midpoint skill level z = 4 matches this Cobb-Douglas (log) variance (only a minor adjustment) 
+      
+      #Making sure each consumption measure has the log-variance of the Cobb-Douglas preferences used to estimate rho and theta[[skill]] in other papers.
       consumption_AdjustmentFactor <- matrix(nrow = length(skillVector), ncol = 7)
       row.names(consumption_AdjustmentFactor) <- skillVector
     
       for (skill in skillVector) {
         for (incomeType in 1:7) {
+          
           #calculating reported variance for each income type
           consumption_AdjustmentFactor[skill, incomeType] <- sqrt(logVariance_CobbDouglas/(var(Master[[paste0("consumption_Val_", skillName[which(skill == skillVector)],
-                                                                                                       incomeType)]], na.rm = TRUE)))
+                                                                                                       4)]], na.rm = TRUE))) 
+                                                                                                    #Use midpoint ability_grp value
         }
       }
   
@@ -94,7 +99,7 @@ for (bySkill_to_pass in c(FALSE, TRUE)) { #BySkill or Pooled
       #Creating matrix/dataframe of these adjustments to pass to other program to solve for equilibrium values
 
       #NOTE: In Calibrate_ConsumptionValues_SupplyShifters.R, we used an adjustment factor
-      #because of computational reasons to construct the consumption index. Correcting for this.
+      #      because of computational reasons to construct the consumption index. Correcting for this for future calibration programs. 
       adjustment_factor_temp <- as.numeric(select(Master, starts_with("ability_grp"))[1,]) 
 
       #Incorporating this adjustment factor into this index for use with other programs.
@@ -152,9 +157,9 @@ for (bySkill_to_pass in c(FALSE, TRUE)) { #BySkill or Pooled
       if (BASELINE_SPECIFICATION$pref == pref & bySkill_to_pass == FALSE) { #Do not calculate for the byskill == TRUE version of the model
         
         #For instrument, we use AGGREGATED amenity values with (potentially overlapping populations) to avoid the zero problem. 
-          #Do this for three income types -- LOW = Types 1, 2, 3 (0 - 50,000)
-          #                                  MEDIUM = Types 3, 4, 5 (50,000 - 100,000)
-          #                                  HIGH = Types 5, 6, 7 (100,000 + )
+          #Do this for three income types -- LOW = Types 1, 2 (0 - 50,000)
+          #                                  MEDIUM = Types 3, 4, 5 (50,000 - 150,000)
+          #                                  HIGH = Types 6, 7 (150,000 + )
         
     
         
@@ -164,12 +169,12 @@ for (bySkill_to_pass in c(FALSE, TRUE)) { #BySkill or Pooled
         forInstrument[["Population_type_l"]] <- Master[[paste0("Population_type_1")]] + Master[[paste0("Population_type_2")]] 
         forInstrument[["Population_type_m"]] <- Master[[paste0("Population_type_3")]] + Master[[paste0("Population_type_4")]]
         forInstrument[["Population_type_h"]] <- Master[[paste0("Population_type_5")]] + Master[[paste0("Population_type_6")]] + Master[[paste0("Population_type_7")]] #summing populations
-        
+          
     
         #Defining consumption value of bin to be population weighted average of each consumption value from those bins
         forInstrument[["consumption_Val_l"]] <- (Master[[paste0("consumption_Val_1")]]*Master[[paste0("Population_type_1")]] + Master[[paste0("consumption_Val_2")]]*Master[[paste0("Population_type_2")]])/forInstrument[["Population_type_l"]]
         
-        forInstrument[["consumption_Val_m"]] <- ( Master[[paste0("consumption_Val_3")]]*Master[[paste0("Population_type_3")]] + Master[[paste0("consumption_Val_4")]]*Master[[paste0("Population_type_4")]] )/forInstrument[["Population_type_m"]]
+        forInstrument[["consumption_Val_m"]] <- ( Master[[paste0("consumption_Val_3")]]*Master[[paste0("Population_type_3")]] + Master[[paste0("consumption_Val_4")]]*Master[[paste0("Population_type_4")]])/forInstrument[["Population_type_m"]]
         
         forInstrument[["consumption_Val_h"]] <- (  Master[[paste0("consumption_Val_5")]]*Master[[paste0("Population_type_5")]] + Master[[paste0("consumption_Val_6")]]*Master[[paste0("Population_type_6")]] +
                                                    Master[[paste0("consumption_Val_7")]]*Master[[paste0("Population_type_7")]] )/forInstrument[["Population_type_h"]]
@@ -252,8 +257,8 @@ for (bySkill_to_pass in c(FALSE, TRUE)) { #BySkill or Pooled
           #Symbolic variables
           AcrossCity_symb <- paste0("AcrossCity_Amenity_", name_of_skill, incomeType)
   
-          Master[paste0("AcrossCity_Amenity_", name_of_skill, incomeType)] <- ((Master[[paste0("cityPopulation_type_", name_of_skill, incomeType)]])^(1/theta))*
-                                                                              (1/Master[[paste0("city_Val_", name_of_skill, incomeType)]]) #correcting by (rho/theta so that it multiplies with wihtincity amenity to get total amenity)
+          Master[paste0("AcrossCity_Amenity_", name_of_skill, incomeType)] <- ((Master[[paste0("cityPopulation_type_", name_of_skill, incomeType)]])^(1/theta[[skill]]))*
+                                                                              (1/Master[[paste0("city_Val_", name_of_skill, incomeType)]]) #correcting by (rho/theta[[skill]] so that it multiplies with wihtincity amenity to get total amenity)
     
           #demeaning by US average (weighted by block groups) (note: location amenities are identified up to scale)
           Master[paste0("AcrossCity_Amenity_", name_of_skill, incomeType)] <- Master[[paste0("AcrossCity_Amenity_", name_of_skill, incomeType)]]/mean(Master[[paste0("AcrossCity_Amenity_", name_of_skill, incomeType)]])
@@ -300,11 +305,11 @@ for (bySkill_to_pass in c(FALSE, TRUE)) { #BySkill or Pooled
           Test_Amenities[paste0("frac_neighborhood_", name_of_skill, incomeType)] <- Test_Amenities[[paste0("value_n_", name_of_skill, incomeType)]]/(Test_Amenities[[paste0("value_n_city", name_of_skill, incomeType)]]^(rho))
   
           #Constructing total welfare index
-          Test_Amenities[paste0("value_n_national", name_of_skill, incomeType)] <- (sum((Test_Amenities[[paste0("value_n_city", name_of_skill, incomeType)]]^(theta))*Test_Amenities$inv_city_weight))^(1/theta)
+          Test_Amenities[paste0("value_n_national", name_of_skill, incomeType)] <- (sum((Test_Amenities[[paste0("value_n_city", name_of_skill, incomeType)]]^(theta[[skill]]))*Test_Amenities$inv_city_weight))^(1/theta[[skill]])
           #Inverse city weight means one index per city
   
           #Constructing fraction in city
-          Test_Amenities[paste0("frac_city_", name_of_skill, incomeType)] <- (Test_Amenities[[paste0("value_n_city", name_of_skill, incomeType)]]^(theta))/(Test_Amenities[[paste0("value_n_national", name_of_skill, incomeType)]]^(theta))
+          Test_Amenities[paste0("frac_city_", name_of_skill, incomeType)] <- (Test_Amenities[[paste0("value_n_city", name_of_skill, incomeType)]]^(theta[[skill]]))/(Test_Amenities[[paste0("value_n_national", name_of_skill, incomeType)]]^(theta[[skill]]))
   
           #Constructing model population
           Test_Amenities[paste0("Model_Population_type_", name_of_skill, incomeType)] <- Test_Amenities[[paste0("frac_city_", name_of_skill, incomeType)]]*Test_Amenities[[paste0("frac_neighborhood_", name_of_skill, incomeType)]]*
@@ -326,9 +331,26 @@ for (bySkill_to_pass in c(FALSE, TRUE)) { #BySkill or Pooled
         }
       }
       print(paste0("The error for model bySkill=", bySkill_to_pass, " preferences ", pref, " is ", Error))
-    
 
-    
+      #Summary statistics for amenity and consumption values by skill group
+      print(paste0("=== Summary Statistics: bySkill=", bySkill_to_pass, ", pref=", pref, ", sample=", sample, " ==="))
+      for (skill in skillVector) {
+        name_of_skill <- skillName[which(skill == skillVector)]
+        print(paste0("--- Skill group: ", skill, " ---"))
+        stats_df <- data.frame(
+          income_type     = 1:7,
+          consVal_mean    = sapply(1:7, function(t) mean(Master[[paste0("consumption_Val_",    name_of_skill, t)]], na.rm = TRUE)),
+          consVal_sd      = sapply(1:7, function(t) sd(  Master[[paste0("consumption_Val_",    name_of_skill, t)]], na.rm = TRUE)),
+          amenity_mean    = sapply(1:7, function(t) mean(Master[[paste0("Amenity_",            name_of_skill, t)]], na.rm = TRUE)),
+          amenity_sd      = sapply(1:7, function(t) sd(  Master[[paste0("Amenity_",            name_of_skill, t)]], na.rm = TRUE)),
+          withinCity_mean = sapply(1:7, function(t) mean(Master[[paste0("WithinCity_Amenity_", name_of_skill, t)]], na.rm = TRUE)),
+          withinCity_sd   = sapply(1:7, function(t) sd(  Master[[paste0("WithinCity_Amenity_", name_of_skill, t)]], na.rm = TRUE)),
+          acrossCity_mean = sapply(1:7, function(t) mean(Master[[paste0("AcrossCity_Amenity_", name_of_skill, t)]], na.rm = TRUE)),
+          acrossCity_sd   = sapply(1:7, function(t) sd(  Master[[paste0("AcrossCity_Amenity_", name_of_skill, t)]], na.rm = TRUE))
+        )
+        print(stats_df)
+      }
+
     }#END LOOP OVER DIFFERENT SPECIFICATIONS
   }
 }

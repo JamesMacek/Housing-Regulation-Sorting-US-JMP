@@ -25,7 +25,7 @@ rename dm_public_transport_share_hist d_public_transport_shareh
 		}
 	
 	*By Donut Specification
-		forval i = 1/7 {
+		forval i = 1/5 {
 			gen plog_Amenity_hist_`i' = log_Amenity_hist - `Omega_`i''*log_Average_Income_hist
 		
 		}
@@ -39,7 +39,7 @@ la var plog_Amenity_ltype_hist "ln Fund. Amenity (low)"
 la var plog_Amenity_mtype_hist "ln Fund. Amenity (med)"
 la var plog_Amenity_htype_hist "ln Fund. Amenity (high)"
 
-forval i = 1/7 {
+forval i = 1/5 {
 	la var plog_Amenity_hist_`i' "ln Fund. Amenity"
 }
 
@@ -98,7 +98,7 @@ if "`baseline_controls_placebo'" == "`control_set_4'" {
 local replace replace
 
 *REGRESS: partialled historical amenities on log_Average_Income
-	acreg plog_Amenity_hist Average_slope_control Avg_Slope Outer_slope_control `baseline_controls_placebo' (log_Average_Income = instrument_Avg_Slope_spec_`Pref_spec'), spatial latitude(Lat) longitude(Lon) dist($dist_cutoff) pfe1(eCBSA_NAME) bartlett correctr2
+	acreg plog_Amenity_hist Average_Slope_control Avg_Slope  `baseline_controls_placebo' (log_Average_Income = instrument_Avg_Slope_spec_`Pref_spec'), spatial latitude(Lat) longitude(Lon) dist($dist_cutoff) pfe1(eCBSA_NAME) bartlett correctr2
 	local KP = round(`e(widstat)', 0.1)
 	local KP = string(`KP', "%4.1f")
 	outreg2 using "DataV2/US_Data/Instrument/Placebo_Baseline", `replace' tex(pretty) label nocon dec(4) nor2 ///
@@ -107,7 +107,7 @@ addtext(Specification, IV, Donut, `instrumentString', Base Controls, `baseContro
 local replace
 
 *OLS
-	acreg plog_Amenity_hist log_Average_Income Average_slope_control Avg_Slope Outer_slope_control `baseline_controls_placebo' if !missing(instrument_Avg_Slope_spec_`Pref_spec'), spatial latitude(Lat) longitude(Lon) dist($dist_cutoff) pfe1(eCBSA_NAME) bartlett correctr2
+	acreg plog_Amenity_hist log_Average_Income Average_Slope_control Avg_Slope  `baseline_controls_placebo' if !missing(instrument_Avg_Slope_spec_`Pref_spec'), spatial latitude(Lat) longitude(Lon) dist($dist_cutoff) pfe1(eCBSA_NAME) bartlett correctr2
 	local KP = round(`e(widstat)', 0.1)
 	local KP = string(`KP', "%4.1f")
 	outreg2 using "DataV2/US_Data/Instrument/Placebo_Baseline", `replace' tex(pretty) label nocon dec(4) nor2 ///
@@ -118,7 +118,7 @@ local replace
 *Repeating by income type 
 foreach t in l m h {
 	
-	acreg plog_Amenity_`t'type_hist Average_slope_control Avg_Slope Outer_slope_control `baseline_controls_placebo' (log_Average_Income = instrument_Avg_Slope_spec_`Pref_spec'), spatial latitude(Lat) longitude(Lon) dist($dist_cutoff) pfe1(eCBSA_NAME) bartlett correctr2
+	acreg plog_Amenity_`t'type_hist Average_Slope_control Avg_Slope  `baseline_controls_placebo' (log_Average_Income = instrument_Avg_Slope_spec_`Pref_spec'), spatial latitude(Lat) longitude(Lon) dist($dist_cutoff) pfe1(eCBSA_NAME) bartlett correctr2
 	local KP = round(`e(widstat)', 0.1)
 	local KP = string(`KP', "%4.1f")
 	outreg2 using "DataV2/US_Data/Instrument/Placebo_Baseline", `replace' tex(pretty) label nocon dec(4) nor2 ///
@@ -133,13 +133,13 @@ addtext(Specification, IV, Donut, `instrumentString', Base Controls, `baseContro
 
 *Doing OLS for breakup (use ivreghdfe to speed up, for log only)
 foreach t in l m h {
-	ivreghdfe plog_Amenity_`t'type_hist log_Average_Income Average_slope_control Avg_Slope Outer_slope_control  `baseline_controls_placebo' if !missing(instrument_Avg_Slope_spec_`Pref_spec'), absorb(i.eCBSA_NAME) cluster(eCBSA_NAME) partial(`baseline_controls_placebo') sfirst
+	ivreghdfe plog_Amenity_`t'type_hist log_Average_Income Average_Slope_control Avg_Slope   `baseline_controls_placebo' if !missing(instrument_Avg_Slope_spec_`Pref_spec'), absorb(i.eCBSA_NAME) cluster(eCBSA_NAME) partial(`baseline_controls_placebo') sfirst
 	
 }
 
 **********TEST: CHECKING IF PLACEBO REJECTS POOLED OLS*********************************
 *(Assuming pooled OLS was significant)
-ivreghdfe plog_Amenity_hist_OLS log_Average_Income Average_slope_control Avg_Slope Outer_slope_control  `baseline_controls_placebo' if !missing(instrument_Avg_Slope_spec_`Pref_spec'), absorb(i.eCBSA_NAME) cluster(eCBSA_NAME) partial(`baseline_controls_placebo') sfirst
+ivreghdfe plog_Amenity_hist_OLS log_Average_Income Average_Slope_control Avg_Slope   `baseline_controls_placebo' if !missing(instrument_Avg_Slope_spec_`Pref_spec'), absorb(i.eCBSA_NAME) cluster(eCBSA_NAME) partial(`baseline_controls_placebo') sfirst
 
 *OLS Rejects, but no significant change in estimates (note; not bootstrapped)
 ***********************************************************************************
@@ -147,37 +147,32 @@ ivreghdfe plog_Amenity_hist_OLS log_Average_Income Average_slope_control Avg_Slo
 *Estimation by donut to check if placebo tests pass at all donuts (even nonsense ones)
 local replace replace
 
-forval i = 1/7 {
+forval i = 1/5 {
 		
   	if `i' == 1 {
-		local donutString "0.2-1km"
+		local donutString "1-2km"
 	}
 	if `i' == 2 {
-		local donutString "0.5-1km"
+		local donutString "2-4km"
 	}
 	if `i' == 3 {
-		local donutString "0.75-1.25km"
+		local donutString "5-10km"
 	}
 	if `i' == 4 {
-		local donutString "1-1.5km"
+		local donutString "10-16km"
 	}
 	if `i' == 5 {
-		local donutString "1.5-3km"
+		local donutString "16-25km"
 	}
-	if `i' == 6 {
-		local donutString "3-6km"
-	}
-	if `i' == 7 {
-		local donutString "6-8km"
-	}
+	
+
 	
 	
 	*__________Replacing slopes for this donut________________
-	replace Average_slope_control = control_Avg_Slope_spec_`i'
-	replace Outer_slope_control = outer_control_Avg_Slope_spec_`i'
+	replace Average_Slope_control = control_Avg_Slope_spec_`i'
 	*_________________________________________________________
 	
-	acreg plog_Amenity_hist_`i' Average_slope_control Avg_Slope Outer_slope_control `baseline_controls_placebo' (log_Average_Income = instrument_Avg_Slope_spec_`i'), spatial latitude(Lat) longitude(Lon) dist($dist_cutoff) pfe1(eCBSA_NAME) bartlett correctr2
+	acreg plog_Amenity_hist_`i' Average_Slope_control Avg_Slope  `baseline_controls_placebo' (log_Average_Income = instrument_Avg_Slope_spec_`i'), spatial latitude(Lat) longitude(Lon) dist($dist_cutoff) pfe1(eCBSA_NAME) bartlett correctr2
 	
 	local KP = round(`e(widstat)', 0.1)
 	local KP = string(`KP', "%4.1f")
@@ -185,7 +180,7 @@ forval i = 1/7 {
 	outreg2 using "DataV2/US_Data/Instrument/Placebo_Robust", `replace' tex(pretty) label nocon dec(4) nor2 ///
 addtext(Specification, IV, Donut, `donutString', Base Controls, `baseControls_indicator', Amen/Topo Controls, `AmenTopo_Controls_indicator', Density Control, `DensityControl_indicator', FStat Bart c $dist_cutoff km, `KP') drop(`baseline_controls')
 	
-	if `i' != 7 {
+	if `i' != 5 {
 		local replace
 	}
 	
@@ -194,8 +189,7 @@ addtext(Specification, IV, Donut, `donutString', Base Controls, `baseControls_in
 
 local replace replace
 *Replacing average slope control back to baseline specification
-replace Average_slope_control = control_Avg_Slope_spec_`Pref_spec'
-replace Outer_slope_control = outer_control_Avg_Slope_spec_`Pref_spec'
+replace Average_Slope_control = control_Avg_Slope_spec_`Pref_spec'
 
 
 log close

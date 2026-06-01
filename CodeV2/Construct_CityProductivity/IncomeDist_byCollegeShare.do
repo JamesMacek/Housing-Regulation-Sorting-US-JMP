@@ -13,7 +13,7 @@ drop if metro == 1
 *merging, only duplicates are for Corvalis and Midland, Michigan
 joinby statefip puma using "DataV2/US_Data/ACS_Individual/MSA2013_PUMA2010_crosswalk.dta", unmatched(master)
 sort _merge
-cap count if _merge == 0
+cap count if _merge == 1
 di "There are `r(N)' unmatched households. "
 
 drop _merge

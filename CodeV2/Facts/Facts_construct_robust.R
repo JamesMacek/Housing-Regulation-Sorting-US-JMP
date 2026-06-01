@@ -54,15 +54,15 @@ for (qtile in c("", "_dens", "_pop", "_wage")) {
 
 
 #Formulas for estimation
-controls_noCBD <- "+ demeaned_median_bage + demeaned_household_size + demeaned_car_share + demeaned_family_share + dm_car_transport_share + 
+controls_noCBD <- "+ demeaned_median_bage + demeaned_household_size + demeaned_car_share + demeaned_family_share + dm_car_transport_share +
                dm_public_transport_share + demeaned_avg_travel_time + demeaned_white_share +
-               demeaned_perf_arts_dens + demeaned_spec_sports_dens + 
-               demeaned_casino_dens + demeaned_rec_act_dens + demeaned_prop_park_area_tract + 
-               demeaned_count_tri_facilities + demeaned_stops_per_sqmile + demeaned_frestaurant_dens + 
-               demeaned_fastfood_dens + demeaned_coffee_dens + demeaned_bar_dens + 
+               demeaned_perf_arts_dens + demeaned_spec_sports_dens +
+               demeaned_casino_dens + demeaned_rec_act_dens + demeaned_prop_park_area_tract +
+               demeaned_count_tri_facilities + demeaned_stops_per_sqmile + demeaned_frestaurant_dens +
+               demeaned_fastfood_dens + demeaned_coffee_dens + demeaned_bar_dens +
                demeaned_perennial_snow + demeaned_deciduous_forest + demeaned_evergreen_forest +
-               demeaned_mixed_forest + demeaned_shrubs + demeaned_herbaceous + demeaned_woody_wetlands + 
-               demeaned_herbaceous_wetlands"
+               demeaned_mixed_forest + demeaned_shrubs + demeaned_herbaceous + demeaned_woody_wetlands +
+               demeaned_herbaceous_wetlands + Var_LogWage_Pooled"
 
 controls <- paste0(controls_noCBD, " + rank_inv_D2CBD") #baseline controls
 
@@ -395,7 +395,7 @@ bot_ext$IncomeStringency_cl[is.na(bot_ext$IncomeStringency_cl)] <- 0
  
  
  #_____________________________________
- # Using 2010 measures but retain same density ranking in 2020. 
+ # Using 2010 measures from ACS with 2010 density rankings
  #_____________________________________
  excluded_controls_income_formula_hist <- as.formula('demeaned_log_Income_hist ~ s(rank_density_CBSA, k = 1, bs = "cr") + rank_inv_D2CBD') 
  #retain density ranking from 2020 -- also robust to historical density rankings
@@ -427,7 +427,91 @@ bot_ext$IncomeStringency_cl[is.na(bot_ext$IncomeStringency_cl)] <- 0
      ylab("log Average Income (demeaned by MSA)") +
      ggtitle("Density greater than 500 households/square mile") +
      theme_gray(base_size = 15) &
-     theme(legend.position = "bottom", plot.title = element_text(hjust = 0.5))  
-   ggsave("DataV2/US_Data/Output/Robustness/income_density_censored.png", width = 24, height = 15, units = "cm")   
- 
+     theme(legend.position = "bottom", plot.title = element_text(hjust = 0.5))
+   ggsave("DataV2/US_Data/Output/Robustness/income_density_censored.png", width = 24, height = 15, units = "cm")
+
+
+ #________________________________________________________________________________
+ # Robustness: Alternative vintage lot size measures (post-1940 and post-1970 lots)
+ #
+ # The main stringency measure uses the mode lot size across all vintage housing.
+ # As a robustness check, we restrict to lots built after 1940 (resp. 1970), which
+ # more directly reflect post-war (resp. post-suburbanisation) zoning regimes and
+ # are less contaminated by pre-regulation lot subdivision patterns.
+ #________________________________________________________________________________
+ for (vintage in c("post1940", "post1970")) {
+
+   vintage_label <- if (vintage == "post1940") "post-1940 lots" else "post-1970 lots"
+
+   vintage_excluded_formula  <- as.formula(paste0('demeaned_stringency_', vintage,
+                                                   ' ~ s(rank_density_CBSA, k = 1, bs = "cr") + rank_inv_D2CBD'))
+   vintage_included_formula  <- as.formula(paste0('demeaned_stringency_', vintage,
+                                                   ' ~ s(rank_density_CBSA, k = 1, bs = "cr")', controls))
+
+   # Without controls
+   flexibleEstimation(Dataframe_list = list("Superstar" = top,
+                                            "nonSuperstar" = bot),
+                      formula = vintage_excluded_formula,
+                      SampleNames = baselineSampleNames) +
+     xlab("Ranked housing unit density (Block Group level)") +
+     ylab(paste0("Regulatory Stringency (", vintage_label, ")\n(demeaned by MSA)")) +
+     theme(legend.position = "bottom", plot.title = element_text(hjust = 0.5))
+   ggsave(paste0("DataV2/US_Data/Output/Robustness/stringency_", vintage, ".png"),
+          width = 24, height = 15, units = "cm")
+
+   # Residualized by controls
+   flexibleEstimation(Dataframe_list = list("Superstar" = top,
+                                            "nonSuperstar" = bot),
+                      formula = vintage_included_formula,
+                      SampleNames = baselineSampleNames) +
+     xlab("Ranked housing unit density (Block Group level)") +
+     ylab(paste0("Regulatory Stringency (", vintage_label, ")\n(demeaned by MSA, residualized by controls)")) +
+     theme(legend.position = "bottom", plot.title = element_text(hjust = 0.5))
+   ggsave(paste0("DataV2/US_Data/Output/Robustness/stringency_", vintage, "_residualized.png"),
+          width = 24, height = 15, units = "cm")
+
+ }
+
+
+ #________________________________________________________________________________
+ # Robustness: Adjusted regulated housing share
+ #
+ # The main measure of regulated_housingUnit_share (from ACS B25032) counts all
+ # 1-4 unit structures as regulated, including those already built on lots smaller
+ # than the measured minimum lot size (i.e. non-conforming / grandfathered units).
+ # These units face no binding access cost because the regulation does not exclude
+ # them from the neighbourhood.  Stripping them out of the regulated share
+ # (proportionally, using frac_units_below_mode from CoreLogic) tightens the
+ # definition of "regulated" and provides a conservative lower bound on stringency.
+ #
+ # If the facts hold with the adjusted share, that alleviates the concern that the
+ # positive stringency-density gradient is driven by dense, older neighbourhoods
+ # that happen to have many non-conforming lots.
+ #________________________________________________________________________________
+ adjshare_excluded_formula <- as.formula('demeaned_stringency_adjshare ~ s(rank_density_CBSA, k = 1, bs = "cr") + rank_inv_D2CBD')
+ adjshare_included_formula <- as.formula(paste0('demeaned_stringency_adjshare ~ s(rank_density_CBSA, k = 1, bs = "cr")', controls))
+
+ # Without controls
+ flexibleEstimation(Dataframe_list = list("Superstar" = top,
+                                          "nonSuperstar" = bot),
+                    formula = adjshare_excluded_formula,
+                    SampleNames = baselineSampleNames) +
+   xlab("Ranked housing unit density (Block Group level)") +
+   ylab("Regulatory Stringency (adjusted share)\n(demeaned by MSA)") +
+   theme(legend.position = "bottom", plot.title = element_text(hjust = 0.5))
+ ggsave("DataV2/US_Data/Output/Robustness/stringency_adjshare.png",
+        width = 24, height = 15, units = "cm")
+
+ # Residualized by controls
+ flexibleEstimation(Dataframe_list = list("Superstar" = top,
+                                          "nonSuperstar" = bot),
+                    formula = adjshare_included_formula,
+                    SampleNames = baselineSampleNames) +
+   xlab("Ranked housing unit density (Block Group level)") +
+   ylab("Regulatory Stringency (adjusted share)\n(demeaned by MSA, residualized by controls)") +
+   theme(legend.position = "bottom", plot.title = element_text(hjust = 0.5))
+ ggsave("DataV2/US_Data/Output/Robustness/stringency_adjshare_residualized.png",
+        width = 24, height = 15, units = "cm")
+
+
  remove(list = ls())
