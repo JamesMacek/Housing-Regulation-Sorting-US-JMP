@@ -135,11 +135,24 @@ SF_df <- Init_eq[Init_eq$CBSA_NAME == "San Francisco-Oakland-Hayward, CA",] %>% 
 
 #_________________________________________________________________________________________________________
 
+#_________________________________________________________________________________________________________
+# PART 1b: REGRESSIONS OF LAND VALUE GROWTH ON INITIAL INCOME AND DENSITY (San Francisco only)
+#_________________________________________________________________________________________________________
 
+print("--- Land value growth ~ log initial income (SF only) ---")
+print(summary(lm(LandValGrowth ~ log(Avg_income), data = SF_df)))
+
+print("--- Land value growth ~ initial density rank (SF only) ---")
+print(summary(lm(LandValGrowth ~ rank_density_CBSA, data = SF_df)))
+
+print("--- Land value growth ~ log initial income + initial density rank (SF only) ---")
+print(summary(lm(LandValGrowth ~ log(Avg_income) + rank_density_CBSA, data = SF_df)))
+
+#_________________________________________________________________________________________________________
 
 
 #_________________________________________________________________________________________________________
-# PART 2: THE WELFARE OF RENTERS: 
+# PART 2: THE WELFARE OF RENTERS:
 #_________________________________________________________________________________________________________
 #  #Equivalent variation
 source("CodeV2/Counterfactual/Functions/EquivalentVariation.R")
@@ -514,5 +527,6 @@ ChLandVal_plot <-  ggplot() + coord_sf() +
   InitIncome_plot + InitString_plot + ChIncome_plot + ChLandVal_plot 
   ggsave("DataV2/Counterfactuals/Counterfactual_Output/PartialDeregulation/SF_combined.png",  
          width = 50, height = 50, units = "cm", type = "cairo") 
-  
+
+  rm(list = ls())  
 #_________________   _________________________________________________________________________________________  

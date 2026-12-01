@@ -17,7 +17,7 @@ local replace
 
 *Storing Pooled OLS estimates with baseline controls in local for Placebo.do
 ivreghdfe log_Amenity log_Average_Income Average_Slope_control Avg_Slope  `baseline_controls' if !missing(instrument_Avg_Slope_spec_`Pref_spec'), absorb(i.eCBSA_NAME) cluster(eCBSA_NAME) partial(`baseline_controls') sfirst
-local Omega_OLS _b[log_Average_Income]
+local Omega_OLS = _b[log_Average_Income]
 di `Omega_OLS'
 
 *_______CONTROL SET 1:________
@@ -101,7 +101,7 @@ ivreghdfe log_Amenity Average_Slope_control Avg_Slope  `baseline_controls' (log_
 
 *FOR OUTPUT, ROBUSTNESS TO DIFFERENT DONUTS AT MAIN CONTROLS (make sure to loop over number of donuts calculated)
 local replace replace
-forvalues i = 1/5 { 
+forvalues i = 1/6 { 
     
 	if `i' == 1 {
 		local donutString "1-2km"
@@ -118,6 +118,10 @@ forvalues i = 1/5 {
 	if `i' == 5 {
 		local donutString "16-25km"
 	}
+	if `i' == 6 {
+		local donutString "25-35km"
+	}
+
 
 
 	*BASELINE SPECIFICATION
@@ -131,12 +135,12 @@ forvalues i = 1/5 {
 	local KP = string(`KP', "%4.1f")	
 	
 	*STORING LOCAL OF ESTIMATES FOR PLACEBO.DO FILE
-	local Omega_`i' _b[log_Average_Income]
+	local Omega_`i' = _b[log_Average_Income]
 	di `Omega_`i''
-	
+
 	*IF BASELINE, STORING THAT AS WELL
 	if `Pref_spec' == `i' {
-		local Omega_baseline _b[log_Average_Income]
+		local Omega_baseline = _b[log_Average_Income]
 		di `Omega_baseline'
 	}
 	
@@ -144,7 +148,7 @@ forvalues i = 1/5 {
 addtext(Specification, IV, Donut, `donutString', Base Controls, `baseControls_indicator', Amen/Topo Controls, `AmenTopo_Controls_indicator', Density Control, `DensityControl_indicator', KP-FStat, `KP', Cluster, MSA) 
 	
 	
-	if `i' != 5 {
+	if `i' != 6 {
 		local replace
 	}
 }
@@ -179,7 +183,7 @@ foreach t in l m h {
 	ivreghdfe log_Amenity_`t'type Average_Slope_control Avg_Slope  `baseline_controls' (log_Average_Income = instrument_Avg_Slope_spec_`Pref_spec'), absorb(i.eCBSA_NAME) cluster(eCBSA_NAME) partial(`baseline_controls') sfirst
 	
 	*Saving local for Placebo.do
-	local Omega_`t' _b[log_Average_Income]
+	local Omega_`t' = _b[log_Average_Income]
 	di `Omega_`t''
 	
 	outreg2 using "DataV2/US_Data/Instrument/IVMSAClust_byIncomeType", `replace' tex(pretty) label nocon dec(4) nor2 ///

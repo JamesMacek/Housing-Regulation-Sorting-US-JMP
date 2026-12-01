@@ -201,12 +201,12 @@ b25_smooth <- smooth_estimates(reg_b25, n = 1000) %>% #unconditional confidence 
 
 #plot bottom
 Income.plot.initial_forPres <- ggplot() +
-  geom_ribbon(data = t25_smooth, aes(ymin = lower_ci, ymax = upper_ci, x = rank_density_CBSA),alpha = 0.2) +
-  geom_line(data = t25_smooth, aes(x = rank_density_CBSA, y = est, color = 'Initial Equilibrium')) + 
-  
-  geom_ribbon(data = b25_smooth, aes(ymin = lower_ci, ymax = upper_ci, x = rank_density_CBSA), alpha = 0.2) +
-  geom_line(data = b25_smooth, aes(x = rank_density_CBSA, y = est, color = 'Counterfactual')) + 
-  scale_colour_manual(name="Sample", values = c("yellow","purple")) + 
+  geom_ribbon(data = t25_smooth, aes(ymin = .lower_ci, ymax = .upper_ci, x = rank_density_CBSA),alpha = 0.2) +
+  geom_line(data = t25_smooth, aes(x = rank_density_CBSA, y = .estimate, color = 'Initial Equilibrium')) +
+
+  geom_ribbon(data = b25_smooth, aes(ymin = .lower_ci, ymax = .upper_ci, x = rank_density_CBSA), alpha = 0.2) +
+  geom_line(data = b25_smooth, aes(x = rank_density_CBSA, y = .estimate, color = 'Counterfactual')) +
+  scale_colour_manual(name="Sample", values = c("yellow","purple")) +
   xlab("Density quantile (Block Group level)") +
   ylab("Log Average Income (demeaned by MSA)") +
   ggtitle("Panel B: \n All other cities") + theme_gray(base_size = 15) & theme(legend.position = "bottom", plot.title = element_text(hjust = 0.5))
@@ -226,12 +226,12 @@ b25_smooth <- smooth_estimates(reg_b25, n = 1000) %>% #unconditional confidence 
 
 #Plot top
 Income.plot.new_forPres <- ggplot() +
-  geom_ribbon(data = t25_smooth, aes(ymin = lower_ci, ymax = upper_ci, x = rank_density_CBSA),alpha = 0.2) +
-  geom_line(data = t25_smooth, aes(x = rank_density_CBSA, y = est, color = 'Initial Equilibrium')) + 
-  
-  geom_ribbon(data = b25_smooth, aes(ymin = lower_ci, ymax = upper_ci, x = rank_density_CBSA), alpha = 0.2) +
-  geom_line(data = b25_smooth, aes(x = rank_density_CBSA, y = est, color = 'Counterfactual')) + 
-  scale_colour_manual(name="Sample", values = c("yellow","purple")) + 
+  geom_ribbon(data = t25_smooth, aes(ymin = .lower_ci, ymax = .upper_ci, x = rank_density_CBSA),alpha = 0.2) +
+  geom_line(data = t25_smooth, aes(x = rank_density_CBSA, y = .estimate, color = 'Initial Equilibrium')) +
+
+  geom_ribbon(data = b25_smooth, aes(ymin = .lower_ci, ymax = .upper_ci, x = rank_density_CBSA), alpha = 0.2) +
+  geom_line(data = b25_smooth, aes(x = rank_density_CBSA, y = .estimate, color = 'Counterfactual')) +
+  scale_colour_manual(name="Sample", values = c("yellow","purple")) +
   xlab("Density quantile (Block Group level)") +
   ylab("Log Average Income (demeaned by MSA)") +
   ggtitle("Panel A: \n Top 25% Productivity") + theme_gray(base_size = 15) & theme(legend.position = "bottom", plot.title = element_text(hjust = 0.5))
@@ -269,15 +269,15 @@ Init_smooth <- smooth_estimates(reg_Init, n = 1000) %>% #unconditional confidenc
   add_confint()
 
 ggplot() +
-  geom_ribbon(data = Ct_smooth, aes(ymin = lower_ci, ymax = upper_ci, x = rank_density_CBSA),alpha = 0.2) +
-  geom_line(data = Ct_smooth, aes(x = rank_density_CBSA, y = est, color = 'Counterfactual')) + 
-  
-  geom_ribbon(data = Init_smooth, aes(ymin = lower_ci, ymax = upper_ci, x = rank_density_CBSA), alpha = 0.2) +
-  geom_line(data = Init_smooth, aes(x = rank_density_CBSA, y = est, color = 'Initial Equilibrium')) +
-  
-  scale_colour_manual(name="Sample", values = c("yellow","purple")) + 
+  geom_ribbon(data = Ct_smooth, aes(ymin = .lower_ci, ymax = .upper_ci, x = rank_density_CBSA),alpha = 0.2) +
+  geom_line(data = Ct_smooth, aes(x = rank_density_CBSA, y = .estimate, color = 'Counterfactual')) +
+
+  geom_ribbon(data = Init_smooth, aes(ymin = .lower_ci, ymax = .upper_ci, x = rank_density_CBSA), alpha = 0.2) +
+  geom_line(data = Init_smooth, aes(x = rank_density_CBSA, y = .estimate, color = 'Initial Equilibrium')) +
+
+  scale_colour_manual(name="Sample", values = c("yellow","purple")) +
   xlab("Ranked housing unit density (Block Group level)") +
-  ylab("Housing unit density (demeaned by MSA)") 
+  ylab("Housing unit density (demeaned by MSA)")
   ggsave(paste0("DataV2/Counterfactuals/Counterfactual_Output/FullDeregulation/DensityGradCtfl",
                 BASELINE_SPECIFICATION$bySkill_to_pass, "_pref_", 
                 BASELINE_SPECIFICATION$pref, ".png"), width = 24, height = 15, units = "cm")
@@ -295,14 +295,14 @@ ggplot() +
     add_confint()
   
 plotb85 <- ggplot() +
-    geom_ribbon(data = Ct_smooth, aes(ymin = lower_ci, ymax = upper_ci, x = rank_density_CBSA),alpha = 0.2) +
-    geom_line(data = Ct_smooth, aes(x = rank_density_CBSA, y = est, color = "Counterfactual")) + 
-    
-    geom_ribbon(data = Init_smooth, aes(ymin = lower_ci, ymax = upper_ci, x = rank_density_CBSA), alpha = 0.2) +
-    geom_line(data = Init_smooth, aes(x = rank_density_CBSA, y = est, color = "Initial Equilibrium")) +
-    scale_colour_manual(name="Sample", values = c("orange","turquoise")) + 
+    geom_ribbon(data = Ct_smooth, aes(ymin = .lower_ci, ymax = .upper_ci, x = rank_density_CBSA),alpha = 0.2) +
+    geom_line(data = Ct_smooth, aes(x = rank_density_CBSA, y = .estimate, color = "Counterfactual")) +
+
+    geom_ribbon(data = Init_smooth, aes(ymin = .lower_ci, ymax = .upper_ci, x = rank_density_CBSA), alpha = 0.2) +
+    geom_line(data = Init_smooth, aes(x = rank_density_CBSA, y = .estimate, color = "Initial Equilibrium")) +
+    scale_colour_manual(name="Sample", values = c("orange","turquoise")) +
     xlab("Ranked housing unit density (Block Group level)") +
-    ylab("Housing unit density (demeaned by MSA)") + 
+    ylab("Housing unit density (demeaned by MSA)") +
     ggtitle("Panel B: Top 25%")
   
   #Splitting up these changes by top and bot 25%
@@ -319,14 +319,14 @@ plotb85 <- ggplot() +
     add_confint()
   
 plott15 <- ggplot() +
-    geom_ribbon(data = Ct_smooth, aes(ymin = lower_ci, ymax = upper_ci, x = rank_density_CBSA),alpha = 0.2) +
-    geom_line(data = Ct_smooth, aes(x = rank_density_CBSA, y = est, color = 'Counterfactual')) + 
-    
-    geom_ribbon(data = Init_smooth, aes(ymin = lower_ci, ymax = upper_ci, x = rank_density_CBSA), alpha = 0.2) +
-    geom_line(data = Init_smooth, aes(x = rank_density_CBSA, y = est, color = 'Initial Equilibrium')) +
-    scale_colour_manual(name="Sample", values = c("orange","turquoise")) + 
+    geom_ribbon(data = Ct_smooth, aes(ymin = .lower_ci, ymax = .upper_ci, x = rank_density_CBSA),alpha = 0.2) +
+    geom_line(data = Ct_smooth, aes(x = rank_density_CBSA, y = .estimate, color = 'Counterfactual')) +
+
+    geom_ribbon(data = Init_smooth, aes(ymin = .lower_ci, ymax = .upper_ci, x = rank_density_CBSA), alpha = 0.2) +
+    geom_line(data = Init_smooth, aes(x = rank_density_CBSA, y = .estimate, color = 'Initial Equilibrium')) +
+    scale_colour_manual(name="Sample", values = c("orange","turquoise")) +
     xlab("Ranked housing unit density (Block Group level)") +
-    ylab("Housing unit density (demeaned by MSA)") + 
+    ylab("Housing unit density (demeaned by MSA)") +
     ggtitle("Panel A: Bottom 75%")
 
 plott15 + plotb85 + plot_layout(guides = "collect") & theme(legend.position = "bottom", plot.title = element_text(hjust = 0.5))

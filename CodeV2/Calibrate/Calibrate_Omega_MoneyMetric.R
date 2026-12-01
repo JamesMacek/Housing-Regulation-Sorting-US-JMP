@@ -145,3 +145,5 @@ print(results_3group[, c("group", "Omega", "MUI_avg", "mean_income",
 save(results_7bin, results_3group,
      file = "DataV2/Counterfactuals/Calibration_Output/Omega_MoneyMetric.RData")
 cat("\nSaved to DataV2/Counterfactuals/Calibration_Output/Omega_MoneyMetric.RData\n")
+
+rm(list = ls())

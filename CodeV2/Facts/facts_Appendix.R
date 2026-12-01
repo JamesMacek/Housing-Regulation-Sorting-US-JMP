@@ -44,7 +44,7 @@ changeColnames <- c("MSA", "Superstar?",
                     "ln Average Income", 
                     "Unit Density Restriction (acres)",
                     "Stringency measure (2020 millions USD)",
-                    "Land Value Density (2020 millions USD/acre)",
+                    "Housing Value Density (2020 millions USD/acre)",
                     "Regulated housing units (share)")
 colnames(US_BLOCK) <- changeColnames
 

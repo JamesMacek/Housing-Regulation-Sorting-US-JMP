@@ -61,8 +61,9 @@ for (column in extract_colnames) {
                                           contains("med_eLotSize"),
                                           contains("minlotsize"))
   
-  #Only select block groups for calculation where regulated_housingUnitShare > 25% (where relevant predictions are made)
-  TLUS_selected <- TLUS_selected %>% filter(regulated_housingUnit_share > 0.25)
+  #Only select block groups for calculation where regulated_housingUnitShare > 50% (where relevant predictions are made). 
+  #In the model, any other locations will be essentially unregulated because of the abundance of multifamily housing.
+  TLUS_selected <- TLUS_selected %>% filter(regulated_housingUnit_share > 0.5)
   
 
   #Setting minimum lot sizes to be acres from official TLUS
@@ -104,8 +105,8 @@ print(paste0("The best clustering algorithm on TLUS is ", extract_colnames[which
              " with an MSE error of ", extract_MSE_TLUS[which(extract_MSE_TLUS == min(extract_MSE_TLUS))]))
 print(paste0("and with an Single Family MSE error of ", extract_MSE_TLUS_SF[which(extract_MSE_TLUS == min(extract_MSE_TLUS))]))
 print(paste0("and with a Multi Family MSE error of ", extract_MSE_TLUS_MF[which(extract_MSE_TLUS == min(extract_MSE_TLUS))]))
-#11.42% median error on single family homes (ignoring multifamily adjustment)
-#14.99% median error on multifamily structures only
+#9 median error on single family homes (ignoring multifamily adjustment)
+#18% median error on multifamily structures only
 
 #---- 2A Regressions at optimal algorithm, top 2.5% of errors trimmed ----
 optimal_col_2A <- extract_colnames[which.min(extract_MSE_TLUS)]
@@ -276,9 +277,9 @@ mapc_bgz[["sf_mode_opt"]] <- mapc_bgz[[sub("uDR", "singlefamily_mode", optimal_c
 mapc_bgz[["p_error"]]     <- abs(mapc_bgz$Official_uDR - mapc_bgz$sf_mode_opt) /
                                   abs(mapc_bgz$Official_uDR)
 
-sf_cut_2B  <- quantile(mapc_bgz$p_error, 0.9, na.rm = TRUE)
+sf_cut_2B  <- quantile(mapc_bgz$p_error, 1, na.rm = TRUE)
 mapc_reg   <- mapc_bgz %>% filter(!is.na(p_error) & !is.na(Official_uDR) & p_error <= sf_cut_2B & Official_uDR < 4) #large lot zoning in Massechesets; algorithm does well, does even better when censoring official regulation < 4, as zoning variance is likely to be more leinient in these locations
-lm_sf_2B   <- lm(Official_uDR ~ sf_mode_opt, data = mapc_reg,
+lm_sf_2B   <- lm(log(Official_uDR) ~ log(sf_mode_opt), data = mapc_reg,
                  w = as.numeric(mapc_reg$area_weight))
 print("=== 2B Single-Family Regression (MAPC Zoning Atlas, optimal algorithm, top 10% errors trimmed) ===")
 print(summary(lm_sf_2B))

@@ -19,8 +19,8 @@ theta =       list("Pooled" =    4.15,       # Hornbeck and Moretti, 2024 ReStat
 beta = 0.2 #Aggregate spending share under no regulation (to be used in purely homothetic model)
 
 #Preference parameters (After running precalibration module on Calibrate_ConsumptionValues_SupplyShifters.R)
-beta_StGeary <- 0.091442
-min_hReq <- 4079.3757
+beta_StGeary <- 0.091978
+min_hReq <- 3853.1365
 
 #Elasticity of substitution from the skills-based version of the model
 sigma <- 1.3 #Card (2003)
@@ -51,4 +51,9 @@ adjust_RegulatedHousingUnitShare <- FALSE
 density_restriction_vintage <- "baseline"
 
 
+#No skill heterogeneity
+noSkill_heterogeneity <- FALSE #set this to have every type's income the same at the median bin. 
+
+#DEFAULT FOR PUBLICATION: no murphy et al user cost variation, baseline vintage, no adjustment of RegulatedHousingUnitShares; skill heterogeneity == FALSE 
+# Set these to different vals for robustness.
 

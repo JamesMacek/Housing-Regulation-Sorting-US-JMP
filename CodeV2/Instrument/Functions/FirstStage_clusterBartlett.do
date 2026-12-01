@@ -54,7 +54,7 @@ cap la var Slope_Donut_FS_robust "Slope Donut"
 
 
 *1) different donuts at baseline specification
-forvalues i = 1/5 { 
+forvalues i = 1/6 { 
     
 	 
 	if `i' == 1 {
@@ -71,6 +71,9 @@ forvalues i = 1/5 {
 	}
 	if `i' == 5 {
 		local donutString "16-25km"
+	}
+	if `i' == 6 {
+		local donutString "25-35km"
 	}
 
 	*BASELINE SPECIFICATION
@@ -98,7 +101,7 @@ addtext(Specification, IV, Donut, `donutString', Base Controls, `baseControls_in
 addtext(Specification, IV, Donut, `donutString', Base Controls, `baseControls_indicator', Amen/Topo Controls, `AmenTopo_Controls_indicator', Density Control, `DensityControl_indicator', Cluster, MSA) 
 
 
-	if `i' != 5 {
+	if `i' != 6 {
 		local replace
 	}
 

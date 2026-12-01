@@ -11,7 +11,7 @@ library(rlang)
 library(stringr)
 library(compiler)
 
-other_city_dereg <- TRUE #Set to FALSE if you don't want other cities deregulated
+other_city_dereg <- FALSE #Set to FALSE if you don't want other cities deregulated
 #_______________________________________________________________________________________________________________________________________
 #MODEL 1: HALVE MINIMUM LOT SIZES IN SFran counterfactual
 

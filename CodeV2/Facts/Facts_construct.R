@@ -506,6 +506,152 @@ rm(top, bot)
   cat("Table saved to DataV2/US_Data/Output/Facts_Causal_Regression_Table.tex\n")
 
 
-  
-#End file here. 
+  ##################################################################################################################################
+  # ROBUSTNESS: Income density gradient without conditioning on CBD distance rankings
+  #
+  # The baseline gradient (Income_dens_gradient) is the slope on rank_density_CBSA from a within-city
+  # regression that includes rank_inv_D2CBD as a control. Here we re-estimate the same gradient
+  # omitting rank_inv_D2CBD entirely, so the slope captures unconditional sorting on density.
+  # We then run the identical OLS/IV pipeline on this alternative outcome.
+  ##################################################################################################################################
+
+  US_CBSA_2010_c["Income_dens_gradient_noD2CBD"]      <- rep(NA, nrow(US_CBSA_2010_c))
+  US_CBSA_2010_c["Income_dens_gradient_hist_noD2CBD"] <- rep(NA, nrow(US_CBSA_2010_c))
+
+  for (CBSA in sort(unique(US_BLOCK$CBSA_NAME))) {
+    if (any(!is.na(US_BLOCK[US_BLOCK$CBSA_NAME == CBSA,]$demeaned_stringency)) &
+        any(!is.na(US_BLOCK[US_BLOCK$CBSA_NAME == CBSA,]$demeaned_stringency_hist))) {
+
+      US_CBSA_2010_c$Income_dens_gradient_noD2CBD[US_CBSA_2010_c$CBSA_NAME == CBSA] <-
+        lm(demeaned_log_Income ~ rank_density_CBSA, data = US_BLOCK[US_BLOCK$CBSA_NAME == CBSA,])$coefficients["rank_density_CBSA"]
+
+      US_CBSA_2010_c$Income_dens_gradient_hist_noD2CBD[US_CBSA_2010_c$CBSA_NAME == CBSA] <-
+        lm(demeaned_log_Income_hist ~ rank_density_CBSA_hist, data = US_BLOCK[US_BLOCK$CBSA_NAME == CBSA,])$coefficients["rank_density_CBSA_hist"]
+    }
+  }
+
+  US_CBSA_2010_c$delta_income_dens_gradient_noD2CBD <-
+    US_CBSA_2010_c$Income_dens_gradient_noD2CBD - US_CBSA_2010_c$Income_dens_gradient_hist_noD2CBD
+
+  # Merge into IV sample
+  US_CBSA_IV <- US_CBSA_IV %>%
+    left_join(
+      US_CBSA_2010_c %>%
+        mutate(CBSA = as.character(CBSA)) %>%
+        select(CBSA, delta_income_dens_gradient_noD2CBD),
+      by = "CBSA"
+    )
+
+  US_CBSA_IV_rob <- US_CBSA_IV %>%
+    filter(!is.na(delta_income_dens_gradient_noD2CBD))
+
+  cat("Robustness IV sample size:", nrow(US_CBSA_IV_rob), "CBSAs\n")
+
+  # OLS
+  ols_base_rob     <- feols(delta_income_dens_gradient_noD2CBD ~ z_log_price_growth,
+                            data = US_CBSA_IV_rob, weights = ~City_housing_pop, vcov = "hetero")
+  ols_controls_rob <- feols(delta_income_dens_gradient_noD2CBD ~ z_log_price_growth +
+                              delta_age_dens_gradient + delta_Var_LogWage_Pooled +
+                              City_housing_pop + CBSA_med_house_value,
+                            data = US_CBSA_IV_rob, weights = ~City_housing_pop, vcov = "hetero")
+
+  # IV
+  iv_base_rob     <- feols(delta_income_dens_gradient_noD2CBD ~ 1 |
+                             z_log_price_growth ~ z_Bartik_age,
+                           data = US_CBSA_IV_rob, weights = ~City_housing_pop, vcov = "hetero")
+  iv_controls_rob <- feols(delta_income_dens_gradient_noD2CBD ~
+                             delta_age_dens_gradient + delta_Var_LogWage_Pooled +
+                             City_housing_pop + CBSA_med_house_value |
+                             z_log_price_growth ~ z_Bartik_age,
+                           data = US_CBSA_IV_rob, weights = ~City_housing_pop, vcov = "hetero")
+
+  cat("\n--- ROBUSTNESS IV (no controls, no CBD conditioning) ---\n"); print(summary(iv_base_rob))
+  cat("\n--- ROBUSTNESS IV (with controls, no CBD conditioning) ---\n"); print(summary(iv_controls_rob))
+
+  kpf_base_rob     <- fitstat(iv_base_rob,     "kpr")[[1]]$stat
+  kpf_controls_rob <- fitstat(iv_controls_rob, "kpr")[[1]]$stat
+  cat("\nKP-F robustness (no controls):", round(kpf_base_rob, 2), "\n")
+  cat("KP-F robustness (with controls):", round(kpf_controls_rob, 2), "\n")
+
+  # --- Build robustness LaTeX table ---
+  ct_ols_base_rob <- coeftable(ols_base_rob)
+  ct_ols_ctrl_rob <- coeftable(ols_controls_rob)
+  ct_iv_base_rob  <- coeftable(iv_base_rob)
+  ct_iv_ctrl_rob  <- coeftable(iv_controls_rob)
+
+  pg_o1r <- fmt_coefse(ct_ols_base_rob, "z_log_price_growth")
+  pg_o2r <- fmt_coefse(ct_ols_ctrl_rob, "z_log_price_growth")
+  pg_i3r <- fmt_coefse(ct_iv_base_rob,  "fit_z_log_price_growth")
+  pg_i4r <- fmt_coefse(ct_iv_ctrl_rob,  "fit_z_log_price_growth")
+
+  ag_o2r <- fmt_coefse(ct_ols_ctrl_rob, "delta_age_dens_gradient")
+  ag_i4r <- fmt_coefse(ct_iv_ctrl_rob,  "delta_age_dens_gradient")
+
+  vw_o2r <- fmt_coefse(ct_ols_ctrl_rob, "delta_Var_LogWage_Pooled")
+  vw_i4r <- fmt_coefse(ct_iv_ctrl_rob,  "delta_Var_LogWage_Pooled")
+
+  nobs_rob <- nobs(ols_base_rob)
+  r2_1r <- formatC(as.numeric(r2(ols_base_rob)["r2"]),     format = "f", digits = 3)
+  r2_2r <- formatC(as.numeric(r2(ols_controls_rob)["r2"]), format = "f", digits = 3)
+
+  fs_ct_base_rob <- coeftable(iv_base_rob$iv_first_stage[[1]])
+  fs_ct_ctrl_rob <- coeftable(iv_controls_rob$iv_first_stage[[1]])
+
+  bt_3r  <- fmt_coefse(fs_ct_base_rob, "z_Bartik_age")
+  bt_4r  <- fmt_coefse(fs_ct_ctrl_rob, "z_Bartik_age")
+  fa_4r  <- fmt_coefse(fs_ct_ctrl_rob, "delta_age_dens_gradient")
+  fvw_4r <- fmt_coefse(fs_ct_ctrl_rob, "delta_Var_LogWage_Pooled")
+
+  kpf3r <- round(kpf_base_rob,     2)
+  kpf4r <- round(kpf_controls_rob, 2)
+
+  tex_lines_rob <- c(
+    "\\begin{talltblr}[         %% tabularray outer open",
+    "note{}={\\scriptsize * p $<$ 0.1, ** p $<$ 0.05, *** p $<$ 0.01}]                     %% tabularray outer close",
+    "{                     %% tabularray inner open",
+    "colspec={Q[]Q[]Q[]Q[]Q[]},",
+    "hline{2}={5}{solid, black, 0.05em},",
+    "hline{2}={2,4}{solid, black, 0.05em, l=-0.5},",
+    "hline{2}={3}{solid, black, 0.05em, r=-0.5},",
+    "hline{1}={1-5}{solid, black, 0.1em},",
+    "column{3,5}={}{halign=c},",
+    "cell{1}{1}={}{halign=c},",
+    "cell{1}{2}={c=2}{halign=c},",
+    "cell{1}{4}={c=2}{halign=c},",
+    "cell{2-16}{1}={}{halign=l},",
+    "cell{2-16}{2}={}{halign=c},",
+    "cell{2-16}{4}={}{halign=c},",
+    "}                     %% tabularray inner close",
+    "& OLS &  & IV &  \\\\",
+    "\\midrule\\textit{Panel A: IV} & (1) & (2) & (3) & (4) \\\\",
+    "Dep. Var: $\\Delta$ Inc. Density Gradient (no CBD conditioning) & & & & \\\\",
+    "& & & & \\\\",
+    paste0("$\\Delta \\log P_{c}$ (standardized)& ", pg_o1r$coef, " & ", pg_o2r$coef, " & ", pg_i3r$coef, " & ", pg_i4r$coef, " \\\\"),
+    paste0(" & ", pg_o1r$se, " & ", pg_o2r$se, " & ", pg_i3r$se, " & ", pg_i4r$se, " \\\\"),
+    paste0("$\\Delta$ Age-density gradient &  & ", ag_o2r$coef, " &  & ", ag_i4r$coef, " \\\\"),
+    paste0("&  & ", ag_o2r$se, " &  & ", ag_i4r$se, " \\\\"),
+    paste0("$\\Delta$ Var(log wages) &  & ", vw_o2r$coef, " &  & ", vw_i4r$coef, " \\\\"),
+    paste0("&  & ", vw_o2r$se, " &  & ", vw_i4r$se, " \\\\"),
+    paste0("N & ", nobs_rob, " & ", nobs_rob, " & ", nobs_rob, " & ", nobs_rob, " \\\\"),
+    paste0("$R^{2}$ & ", r2_1r, " & ", r2_2r, " & - & - \\\\"),
+    "\\midrule\\textit{Panel B: First Stage} &  &  &  &  \\\\",
+    "Dep. Var: $\\Delta \\log P_{c}$ (standardized) & & & & \\\\",
+    "& & & & \\\\",
+    paste0("\\quad Shift-share age shock &  &  & ", bt_3r$coef, " & ", bt_4r$coef, " \\\\"),
+    paste0("&  &  & ", bt_3r$se, " & ", bt_4r$se, " \\\\"),
+    paste0("\\quad $\\Delta$ Age-density gradient &  &  &  & ", fa_4r$coef, " \\\\"),
+    paste0("&  &  &  & ", fa_4r$se, " \\\\"),
+    paste0("\\quad $\\Delta$ Var(log wages) &  &  &  & ", fvw_4r$coef, " \\\\"),
+    paste0("&  &  &  & ", fvw_4r$se, " \\\\"),
+    paste0("\\midrule Kleibergen-Paap First Stage F-statistic &  &  & ", kpf3r, " & ", kpf4r, " \\\\"),
+    "\\end{talltblr}",
+    ""
+  )
+
+  writeLines(tex_lines_rob, "DataV2/US_Data/Output/Facts_Causal_Regression_Table_noD2CBD.tex")
+  cat("Robustness table saved to DataV2/US_Data/Output/Facts_Causal_Regression_Table_noD2CBD.tex\n")
+
+
+
+#End file here.
 rm(list = ls())

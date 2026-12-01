@@ -112,6 +112,7 @@ cap la var instrument_Avg_Slope_spec_2 "Slope Donut (2-4km)"
 cap la var instrument_Avg_Slope_spec_3 "Slope Donut (5-10km)"
 cap la var instrument_Avg_Slope_spec_4 "Slope Donut (10-16km)"
 cap la var instrument_Avg_Slope_spec_5 "Slope Donut (16-25km)"
+cap la var instrument_Avg_Slope_spec_6 "Slope Donut (25-35km)"
 
 
 

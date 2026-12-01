@@ -74,7 +74,7 @@ local replace
 *PART2: Robustness to alternative definitions of cutoff at baseline specification
 *FOR OUTPUT, ROBUSTNESS TO DIFFERENT DONUTS AT MAIN CONTROLS
 local replace replace
-forvalues i = 1/5 { 
+forvalues i = 1/6 { 
 	
   	 
 	if `i' == 1 {
@@ -92,6 +92,10 @@ forvalues i = 1/5 {
 	if `i' == 5 {
 		local donutString "16-25km"
 	}
+	if `i' == 6 {
+		local donutString "25-35km"
+	}
+	
 	
 	
 	*__________Replacing slopes for this donut________________
@@ -107,7 +111,7 @@ forvalues i = 1/5 {
 	outreg2 using "DataV2/US_Data/Instrument/FullIVBartlettClusterRobust", `replace' tex(pretty) label nocon dec(4) nor2 ///
 addtext(Specification, IV, Donut, `donutString', Base Controls, `baseControls_indicator', Amen/Topo Controls, `AmenTopo_Controls_indicator', Density Control, `DensityControl_indicator', FStat Bart c $dist_cutoff km, `KP') drop(`baseline_controls')
 	
-	if `i' != 5 {
+	if `i' != 6 {
 		local replace
 	}
 }

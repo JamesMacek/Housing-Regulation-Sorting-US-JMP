@@ -156,6 +156,8 @@ for (sample in c("current", "historical")) { #loop over cross sections
     Master$UnitDensityRestriction_cl <- Master[[udr_col]]
     Master$UnitDensityRestriction_cl[is.na(Master$UnitDensityRestriction_cl)] <- 0
     Master$LandValueDensity_matched  <- Master[[lvd_col]]
+    Master$LandValueDensity_matched[is.na(Master$LandValueDensity_matched)]   <- 0
+    Master$UnitDensityRestriction_cl[Master$LandValueDensity_matched == 0]    <- 0
   }
 
   #Dropping block groups with zero land mass and zero population (this is the same sample of block groups used in the facts.)
@@ -253,13 +255,15 @@ for (sample in c("current", "historical")) { #loop over cross sections
   
   ######################################### FOR TESTING ALTERNATIVE ASSUMPTIONS ##################################################################################
   
+  if (noSkill_heterogeneity == TRUE) {  
   #1. Re-run model with no skill heterogeneity, showing the importance of skill heterogeneity. 
-  #for (z in 1:7) {
-  #  Master[[paste0("ability_grp", z)]] <- Master$ability_grp4 #set all groups skill == Midpoint ability group. 
-  #} 
-  #FINDINGS: Productivity growth after complete deregulation would instead be 1.41%, 
-  # suggesting the importance of income heterogeneity! (With heterogeneity, would be 0.6%, heterogeneity without endo. amenities would be 1%)
-  
+
+    for (z in 1:7) {
+      Master[[paste0("ability_grp", z)]] <- 70000 #Set median to median US income of 70k conditional on living in MSA. 
+    } 
+  #FINDINGS: Productivity growth after complete deregulation would instead be 1%, 
+  # suggesting the importance of income heterogeneity! (With heterogeneity, would be 0.4%, heterogeneity without endo. amenities would be 1%)
+  }
   
   ################################################################################################################################################################
   
@@ -836,8 +840,8 @@ for (sample in c("current", "historical")) { #loop over cross sections
 
      #Removing block groups with infinite pricing (most block groups have extremely reasonable relative prices). This is due to numerical error (it is a number beyond maximum processed by R)
      #Also removing block groups where solutions could not be found
-     print(paste0("removed ", nrow(Master_out) - nrow(Master_out[is.finite(Master_out$price_unregulated) & is.finite(Master_out$lambda) & !is.na(Master_out$land_regulated) & !is.na(Master_out$land_unregulated), ])  ," due to no supply side sln"))
-     Master_out <- Master_out[is.finite(Master_out$price_unregulated) & is.finite(Master_out$lambda) & !is.na(Master_out$land_regulated) & !is.na(Master_out$land_unregulated), ]
+     print(paste0("removed ", nrow(Master_out) - nrow(Master_out[is.finite(Master_out$price_unregulated) & is.finite(Master_out$lambda) & Master_out$lambda > 0 & is.finite(Master_out$land_regulated) & is.finite(Master_out$land_unregulated), ])  ," due to no supply side sln"))
+     Master_out <- Master_out[is.finite(Master_out$price_unregulated) & is.finite(Master_out$lambda) & Master_out$lambda > 0 & is.finite(Master_out$land_regulated) & is.finite(Master_out$land_unregulated), ]
    
      #and instances where we do not find a sln with small excess demand
      Master_out <- Master_out[Master_out$ExcessDemand < 0.01,]

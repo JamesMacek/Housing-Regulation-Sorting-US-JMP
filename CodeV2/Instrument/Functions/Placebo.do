@@ -25,7 +25,7 @@ rename dm_public_transport_share_hist d_public_transport_shareh
 		}
 	
 	*By Donut Specification
-		forval i = 1/5 {
+		forval i = 1/6 {
 			gen plog_Amenity_hist_`i' = log_Amenity_hist - `Omega_`i''*log_Average_Income_hist
 		
 		}
@@ -39,7 +39,7 @@ la var plog_Amenity_ltype_hist "ln Fund. Amenity (low)"
 la var plog_Amenity_mtype_hist "ln Fund. Amenity (med)"
 la var plog_Amenity_htype_hist "ln Fund. Amenity (high)"
 
-forval i = 1/5 {
+forval i = 1/6 {
 	la var plog_Amenity_hist_`i' "ln Fund. Amenity"
 }
 
@@ -147,7 +147,7 @@ ivreghdfe plog_Amenity_hist_OLS log_Average_Income Average_Slope_control Avg_Slo
 *Estimation by donut to check if placebo tests pass at all donuts (even nonsense ones)
 local replace replace
 
-forval i = 1/5 {
+forval i = 1/6 {
 		
   	if `i' == 1 {
 		local donutString "1-2km"
@@ -164,6 +164,10 @@ forval i = 1/5 {
 	if `i' == 5 {
 		local donutString "16-25km"
 	}
+	if `i' == 6 {
+		local donutString "25-35km"
+	}
+	
 	
 
 	
@@ -180,7 +184,7 @@ forval i = 1/5 {
 	outreg2 using "DataV2/US_Data/Instrument/Placebo_Robust", `replace' tex(pretty) label nocon dec(4) nor2 ///
 addtext(Specification, IV, Donut, `donutString', Base Controls, `baseControls_indicator', Amen/Topo Controls, `AmenTopo_Controls_indicator', Density Control, `DensityControl_indicator', FStat Bart c $dist_cutoff km, `KP') drop(`baseline_controls')
 	
-	if `i' != 5 {
+	if `i' != 6 {
 		local replace
 	}
 	
